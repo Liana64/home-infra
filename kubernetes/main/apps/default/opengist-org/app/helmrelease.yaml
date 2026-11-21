@@ -21,7 +21,7 @@ spec:
             # renovate: datasource=docker depName=ghcr.io/liana64/opengist
             image:
               repository: ghcr.io/liana64/opengist
-              tag: 1.15.3@sha256:a195c783bfbbf92a817b2caf4bc938605f0c4a62ab3d859defb5d40ddd76d84e
+              tag: 1.16.0@sha256:bcb57a3236bd1b8626f5992a333363c1240a5cf7a0006ee77235b0ea8ad61f51
             env:
               HOME: /config
               OG_HTTP_PORT: &port 80
