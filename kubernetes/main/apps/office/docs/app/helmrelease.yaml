@@ -170,7 +170,7 @@ spec:
             # renovate: datasource=docker depName=lasuite/impress-y-provider
             image:
               repository: lasuite/impress-y-provider
-              tag: v6.1.0@sha256:d617d337d85e8bd2d039da32e6774009424bca01bb66eb56c2d8927e099288cc
+              tag: v6.1.1@sha256:f4322509364a2b06b0b90d630f68aaac29f8ff8575056b039b206f9aa4eb1385
             env:
               HOME: /tmp
               PORT: &yProviderPort 4444
