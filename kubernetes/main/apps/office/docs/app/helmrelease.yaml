@@ -210,7 +210,7 @@ spec:
             # renovate: datasource=docker depName=lasuite/impress-yhub
             image: &yhubImage
               repository: lasuite/impress-yhub
-              tag: v6.1.0@sha256:2d65c1b48c2841fe83cbdf3668cde44a7540ceec8d26061bed1ecee84ccbcfec
+              tag: v6.1.1@sha256:99f1f0fddf1af849deaf0d71c86a867d0f509842a2141199c21b52b2ef8b1522
             command: ["node", "node_modules/@y/hub/bin/init-db.js"]
             env: &yhubEnv
               HOME: /tmp
