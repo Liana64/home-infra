@@ -142,7 +142,7 @@ spec:
             # renovate: datasource=docker depName=lasuite/impress-frontend
             image:
               repository: lasuite/impress-frontend
-              tag: v6.1.0@sha256:35f833d01747f97f042b7bf206b50ed7153da293e1214d212bd6f959e33b18a8
+              tag: v6.1.1@sha256:d22ae3b1681da037639359144d73b53ac212fad63c5d1cf76cb561bc3f1726f3
             probes:
               liveness: &frontendProbes
                 enabled: true
