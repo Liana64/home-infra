@@ -96,22 +96,24 @@ spec:
               QBT_BitTorrent__Session__Interface: net1
               QBT_BitTorrent__Session__InterfaceName: net1
               QBT_BitTorrent__Session__DefaultSavePath: "/media/Downloads"
+              QBT_BitTorrent__Session__TorrentExportDirectory: "/media/Torrents"
               QBT_BitTorrent__Session__QueueingSystemEnabled: "true"
               QBT_BitTorrent__Session__MaxActiveDownloads: 3
               QBT_BitTorrent__Session__MaxActiveUploads: 50
               QBT_BitTorrent__Session__MaxActiveTorrents: 250
               QBT_BitTorrent__Session__MaxActiveCheckingTorrents: 3
               QBT_BitTorrent__Session__IgnoreSlowTorrentsForQueueing: "true"
-              QBT_BitTorrent__Session__MaxConnections: -1
-              QBT_BitTorrent__Session__MaxConnectionsPerTorrent: -1
-              QBT_BitTorrent__Session__MaxUploads: -1
-              QBT_BitTorrent__Session__MaxUploadsPerTorrent: -1
+              QBT_BitTorrent__Session__MaxConnections: 500
+              QBT_BitTorrent__Session__MaxConnectionsPerTorrent: 50
+              QBT_BitTorrent__Session__MaxUploads: 100
+              QBT_BitTorrent__Session__MaxUploadsPerTorrent: 5
               # KiB/s
               QBT_BitTorrent__Session__GlobalDLSpeedLimit: 36000
               QBT_BitTorrent__Session__GlobalUPSpeedLimit: 23000
               QBT_BitTorrent__Session__AlternativeGlobalDLSpeedLimit: 60000
               QBT_BitTorrent__Session__AlternativeGlobalUPSpeedLimit: 35000
               QBT_BitTorrent__Session__GlobalMaxRatio: 4
+              QBT_BitTorrent__Session__GlobalMaxInactiveSeedingMinutes: 20160
               QBT_BitTorrent__Session__ShareLimitAction: Stop
               QBT_BitTorrent__Session__UseRandomPort: "false"
               QBT_Preferences__WebUI__CSRFProtection: "false"
