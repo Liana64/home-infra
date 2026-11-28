@@ -59,6 +59,19 @@ tasks:
       - task: kubernetes:kubeconform
       - task: sops:check
 
+  silence:
+    desc: Silence alerts by matchers, e.g. "task silence DURATION=2h -- alertname=HostDown host=n1"
+    vars:
+      DURATION: '{{.DURATION | default "1h"}}'
+      COMMENT: '{{.COMMENT | default "maintenance"}}'
+      MATCHERS: "{{.MATCHERS | default .CLI_ARGS}}"
+    cmd: >-
+      kubectl -n observability exec sts/alertmanager-kube-prometheus-stack-alertmanager -c alertmanager --
+      amtool --alertmanager.url=http://localhost:9093 silence add -d {{.DURATION}} -a task -c '{{.COMMENT}}' {{.MATCHERS}} >/dev/null
+      || echo "alertmanager silence failed: {{.MATCHERS}}" >&2
+    preconditions:
+      - { msg: "Pass matchers after --", sh: 'test -n "{{.MATCHERS}}"' }
+
   archive:
     desc: Archive an app, e.g. "task archive APP=foo NS=home"
     requires:

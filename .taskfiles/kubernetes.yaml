@@ -63,7 +63,10 @@ tasks:
     summary: |
       Args:
         node: Node to drain (required)
-    cmd: "kubectl drain {{.node}} --ignore-daemonsets --delete-emptydir-data --force"
+    cmds:
+      - task: :silence
+        vars: { MATCHERS: "'node={{.node}}'", DURATION: 1h, COMMENT: drain }
+      - kubectl drain {{.node}} --ignore-daemonsets --delete-emptydir-data --force
     requires:
       vars: ["node"]
 

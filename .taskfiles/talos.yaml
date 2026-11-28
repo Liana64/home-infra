@@ -121,8 +121,13 @@ tasks:
     desc: Upgrade a node to cluster.yaml's talosVersion and schematic.yaml once the cluster is healthy eg "task talos:upgrade node=172.16.4.13 [-- --reboot-mode=powercycle]"
     vars:
       IMAGE: *image
+      NAME:
+        sh: yq '.nodes | with_entries(select(.value.ip == "{{.node}}")) | keys | .[0]' {{.TALOS_CLUSTER_FILE}}
     cmds:
       - task: health
+      - for: ["node={{.NAME}}", "instance=~{{.node}}:.*"]
+        task: :silence
+        vars: { MATCHERS: "'{{.ITEM}}'", DURATION: 20m, COMMENT: "talos upgrade" }
       - talosctl -n {{.node}} upgrade --image {{.IMAGE}} --timeout=10m {{.CLI_ARGS}}
     requires:
       vars: ["node"]
