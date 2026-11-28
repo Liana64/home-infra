@@ -29,7 +29,7 @@ spec:
             args: ["/app/run.sh", "--config-dir", "/config", "--var-dir", "/data"]
             env:
               TZ: "${TIMEZONE}"
-              SCRIPT_INTERVAL: 300
+              SCRIPT_INTERVAL: 3600
               WEBUI_ENABLED: "false"
               LIDARR_API_KEY:
                 valueFrom:
