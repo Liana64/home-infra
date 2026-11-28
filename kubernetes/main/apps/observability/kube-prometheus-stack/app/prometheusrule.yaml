@@ -226,7 +226,14 @@ spec:
         - alert: TargetDown
           annotations:
             summary: "{{ printf \"%.4g\" $value }}% of {{ $labels.job }}/{{ $labels.service }} targets in {{ $labels.namespace }} are down"
-          expr: 100 * (count by (cluster, job, namespace, service) (up{job!="scrapeConfig/observability/catbox"} == 0) / count by (cluster, job, namespace, service) (up)) > 10
+          expr: 100 * (count by (cluster, job, namespace, service) (up{job!~"scrapeConfig/observability/(catbox|hosts)"} == 0) / count by (cluster, job, namespace, service) (up)) > 10
           for: 10m
           labels:
             severity: warning
+        - alert: HostDown
+          annotations:
+            summary: "{{ $labels.host }} is down"
+          expr: up{job="scrapeConfig/observability/hosts"} == 0
+          for: 2m
+          labels:
+            severity: critical
