@@ -209,15 +209,6 @@ pages:
                     url: https://openrouter.ai/rankings
                   - title: Leaderboard
                     url: https://lmarena.ai/leaderboard
-          - type: custom-api
-            title: xkcd
-            cache: 12h
-            url: https://xkcd.com/info.0.json
-            template: |
-              <a href="https://xkcd.com/{{ .JSON.Int "num" }}" target="_blank">
-                <img src="{{ .JSON.String "img" }}" alt="{{ .JSON.String "alt" }}" title="{{ .JSON.String "alt" }}" crossorigin="anonymous" referrerpolicy="no-referrer" style="max-width:100%;height:auto">
-              </a>
-              <p style="margin-top:.5rem;font-size:.9em">{{ .JSON.String "title" }}</p>
   - name: Media
     head-widgets:
       - type: search
