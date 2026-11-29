@@ -79,9 +79,9 @@ spec:
                   [ -f "$nfo" ] || continue
                   grep -Fq '</tvshow>' "$nfo" || continue
                   cat=$(basename "$(dirname "$(dirname "$nfo")")" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
-                  grep -Fq "<genre>${cat}</genre>" "$nfo" && continue
-                  tmp="${nfo}.tmp.$$"
-                  awk -v g="  <genre>${cat}</genre>" '/<\/tvshow>/{print g} {print}' "$nfo" > "$tmp" && mv "$tmp" "$nfo"
+                  grep -Fq "<genre>$cat</genre>" "$nfo" && continue
+                  tmp="$nfo.tmp"
+                  awk -v g="  <genre>$cat</genre>" '/<\/tvshow>/{print g} {print}' "$nfo" > "$tmp" && mv "$tmp" "$nfo"
                 done
             resources:
               requests:
