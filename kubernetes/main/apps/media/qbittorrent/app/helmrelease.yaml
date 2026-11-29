@@ -13,6 +13,7 @@ spec:
   values:
     controllers:
       qbittorrent:
+        strategy: Recreate
         annotations:
           configmap.reloader.stakater.com/reload: qbittorrent-dnsdist,natpmp
           secret.reloader.stakater.com/reload: qbittorrent-secret
@@ -116,6 +117,8 @@ spec:
               QBT_BitTorrent__Session__GlobalMaxInactiveSeedingMinutes: 20160
               QBT_BitTorrent__Session__ShareLimitAction: Stop
               QBT_BitTorrent__Session__UseRandomPort: "false"
+              QBT_BitTorrent__Session__ExcludedFileNamesEnabled: "true"
+              QBT_BitTorrent__Session__ExcludedFileNames: "*.exe, *.scr, *.lnk, *.bat, *.cmd, *.com, *.pif, *.vbs, *.msi, *.arj"
               QBT_Preferences__WebUI__CSRFProtection: "false"
               QBT_Preferences__WebUI__HostHeaderValidation: "false"
               QBT_Preferences__WebUI__LocalHostAuth: "false"
