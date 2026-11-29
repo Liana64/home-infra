@@ -29,7 +29,7 @@ data:
                   "1": {"text": "UP", "color": "green"}
                 }}
               ],
-              "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}]}
+              "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}]}
             },
             "overrides": []
           },
@@ -40,43 +40,44 @@ data:
         },
         {
           "type": "stat",
-          "title": "Store paths",
+          "title": "Metrics age",
+          "description": "Age of attic.prom from attic-metrics.service (runs every 5m, alerts at 30m)",
           "datasource": {"type": "prometheus", "uid": "prometheus"},
           "gridPos": {"h": 4, "w": 4, "x": 4, "y": 0},
-          "fieldConfig": {"defaults": {"unit": "short", "color": {"mode": "fixed", "fixedColor": "blue"}}, "overrides": []},
-          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area"},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "color": {"mode": "thresholds"},
+              "thresholds": {"mode": "absolute", "steps": [
+                {"color": "green", "value": null},
+                {"color": "orange", "value": 900},
+                {"color": "red", "value": 1800}
+              ]}
+            },
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "none"},
           "targets": [
-            {"expr": "sum(attic_objects)", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
-          ]
-        },
-        {
-          "type": "stat",
-          "title": "NAR size",
-          "description": "Uncompressed size of every cached store path",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 4, "w": 4, "x": 8, "y": 0},
-          "fieldConfig": {"defaults": {"unit": "bytes", "color": {"mode": "fixed", "fixedColor": "blue"}}, "overrides": []},
-          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area"},
-          "targets": [
-            {"expr": "sum(attic_nar_size_bytes)", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+            {"expr": "time() - node_textfile_mtime_seconds{host=\"m1\",file=~\".*/attic.prom\"}", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
           ]
         },
         {
           "type": "stat",
           "title": "On disk",
-          "description": "Referenced bytes of tank/cluster/nix-cache against its refquota",
+          "description": "Referenced bytes of tank/cluster/nix-cache against its refquota (alerts at 90% and 98%)",
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 4, "w": 4, "x": 12, "y": 0},
+          "gridPos": {"h": 4, "w": 4, "x": 8, "y": 0},
           "fieldConfig": {
             "defaults": {
               "unit": "percentunit",
+              "decimals": 1,
               "min": 0,
               "max": 1,
               "color": {"mode": "thresholds"},
               "thresholds": {"mode": "absolute", "steps": [
                 {"color": "green", "value": null},
-                {"color": "orange", "value": 0.8},
-                {"color": "red", "value": 0.9}
+                {"color": "orange", "value": 0.9},
+                {"color": "red", "value": 0.98}
               ]}
             },
             "overrides": []
@@ -91,72 +92,119 @@ data:
           "title": "Storage ratio",
           "description": "NAR size over bytes on disk, from attic chunk dedup plus zstd",
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 4, "w": 4, "x": 16, "y": 0},
-          "fieldConfig": {"defaults": {"unit": "none", "decimals": 2, "color": {"mode": "fixed", "fixedColor": "purple"}}, "overrides": []},
+          "gridPos": {"h": 4, "w": 4, "x": 12, "y": 0},
+          "fieldConfig": {"defaults": {"unit": "suffix:x", "decimals": 2, "color": {"mode": "fixed", "fixedColor": "text"}}, "overrides": []},
           "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "none"},
           "targets": [
-            {"expr": "sum(attic_nar_size_bytes) / sum(zfs_dataset_referenced_bytes{host=\"m1\",name=\"tank/cluster/nix-cache\"})", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+            {"expr": "sum(attic_nar_size_bytes{host=\"m1\"}) / sum(zfs_dataset_referenced_bytes{host=\"m1\",name=\"tank/cluster/nix-cache\"})", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
           ]
         },
         {
           "type": "stat",
           "title": "Last push",
+          "description": "Time since the newest store path was pushed",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 4, "x": 16, "y": 0},
+          "fieldConfig": {"defaults": {"unit": "s", "color": {"mode": "fixed", "fixedColor": "text"}}, "overrides": []},
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "none"},
+          "targets": [
+            {"expr": "time() - max(attic_last_push_time_seconds{host=\"m1\"} > 0)", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Last pull",
+          "description": "Time since a client last downloaded a NAR from the cache",
           "datasource": {"type": "prometheus", "uid": "prometheus"},
           "gridPos": {"h": 4, "w": 4, "x": 20, "y": 0},
           "fieldConfig": {"defaults": {"unit": "s", "color": {"mode": "fixed", "fixedColor": "text"}}, "overrides": []},
           "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "none"},
           "targets": [
-            {"expr": "time() - max(attic_last_push_time_seconds)", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+            {"expr": "time() - max(attic_last_pull_time_seconds{host=\"m1\"} > 0)", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Store paths",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 3, "w": 6, "x": 0, "y": 4},
+          "fieldConfig": {"defaults": {"unit": "short", "color": {"mode": "fixed", "fixedColor": "text"}}, "overrides": []},
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area"},
+          "targets": [
+            {"expr": "sum(attic_objects{host=\"m1\"})", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Paths pulled",
+          "description": "Share of cached store paths downloaded at least once",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 3, "w": 6, "x": 6, "y": 4},
+          "fieldConfig": {"defaults": {"unit": "percentunit", "decimals": 1, "min": 0, "max": 1, "color": {"mode": "fixed", "fixedColor": "text"}}, "overrides": []},
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area"},
+          "targets": [
+            {"expr": "sum(attic_pulled_objects{host=\"m1\"}) / (sum(attic_objects{host=\"m1\"}) > 0)", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "NAR size",
+          "description": "Uncompressed size of every cached store path",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 3, "w": 6, "x": 12, "y": 4},
+          "fieldConfig": {"defaults": {"unit": "bytes", "color": {"mode": "fixed", "fixedColor": "text"}}, "overrides": []},
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area"},
+          "targets": [
+            {"expr": "sum(attic_nar_size_bytes{host=\"m1\"})", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Headroom",
+          "description": "Remaining space inside the tank/cluster/nix-cache refquota",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 3, "w": 6, "x": 18, "y": 4},
+          "fieldConfig": {"defaults": {"unit": "bytes", "color": {"mode": "fixed", "fixedColor": "text"}}, "overrides": []},
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area"},
+          "targets": [
+            {"expr": "zfs_dataset_available_bytes{host=\"m1\",name=\"tank/cluster/nix-cache\"}", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
           ]
         },
         {
           "type": "table",
           "title": "Systems in cache",
-          "description": "Age of each machine's newest NixOS system pushed by m1",
+          "description": "Age of each machine's newest pushed and pulled NixOS system (3 month GC retention)",
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 9, "w": 8, "x": 0, "y": 4},
+          "gridPos": {"h": 7, "w": 24, "x": 0, "y": 7},
           "fieldConfig": {
             "defaults": {"custom": {"align": "left"}},
             "overrides": [
-              {"matcher": {"id": "byName", "options": "Last push"}, "properties": [{"id": "unit", "value": "s"}]}
+              {"matcher": {"id": "byName", "options": "Last push"}, "properties": [{"id": "unit", "value": "s"}]},
+              {"matcher": {"id": "byName", "options": "Last pull"}, "properties": [{"id": "unit", "value": "s"}]},
+              {"matcher": {"id": "byName", "options": "Generations"}, "properties": [{"id": "unit", "value": "short"}, {"id": "decimals", "value": 0}]}
             ]
           },
-          "options": {"sortBy": [{"displayName": "Last push", "desc": false}]},
+          "options": {"showHeader": true, "cellHeight": "sm", "sortBy": [{"displayName": "Last push", "desc": false}]},
           "targets": [
-            {"expr": "time() - max by (machine) (attic_system_last_push_time_seconds)", "refId": "A", "format": "table", "instant": true, "datasource": {"type": "prometheus", "uid": "prometheus"}}
+            {"expr": "time() - max by (machine) (attic_system_last_push_time_seconds{host=\"m1\"})", "refId": "A", "format": "table", "instant": true, "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "time() - max by (machine) (attic_system_last_pull_time_seconds{host=\"m1\"})", "refId": "B", "format": "table", "instant": true, "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "sum by (machine) (attic_system_generations{host=\"m1\"})", "refId": "C", "format": "table", "instant": true, "datasource": {"type": "prometheus", "uid": "prometheus"}}
           ],
           "transformations": [
+            {"id": "joinByField", "options": {"byField": "machine", "mode": "outer"}},
+            {"id": "filterFieldsByName", "options": {"include": {"names": ["machine", "Value #A", "Value #B", "Value #C"]}}},
             {"id": "organize", "options": {
-              "excludeByName": {"Time": true},
-              "renameByName": {"machine": "Machine", "Value": "Last push"}
+              "indexByName": {"machine": 0, "Value #A": 1, "Value #B": 2, "Value #C": 3},
+              "renameByName": {"machine": "Machine", "Value #A": "Last push", "Value #B": "Last pull", "Value #C": "Generations"}
             }}
           ]
         },
         {
           "type": "timeseries",
-          "title": "Store paths",
-          "description": "Steps up on push, down on attic GC (3 month retention)",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 9, "w": 8, "x": 8, "y": 4},
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "min": 0,
-              "color": {"mode": "fixed", "fixedColor": "blue"},
-              "custom": {"drawStyle": "line", "lineInterpolation": "stepAfter", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never"}
-            },
-            "overrides": []
-          },
-          "options": {"legend": {"showLegend": false}, "tooltip": {"mode": "single"}},
-          "targets": [
-            {"expr": "sum(attic_objects)", "refId": "A", "legendFormat": "paths", "datasource": {"type": "prometheus", "uid": "prometheus"}}
-          ]
-        },
-        {
-          "type": "timeseries",
           "title": "Size",
+          "description": "Uncompressed NAR total (all vs pulled) against bytes on disk; refquota applies to on-disk bytes only",
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 9, "w": 8, "x": 16, "y": 4},
+          "gridPos": {"h": 9, "w": 12, "x": 0, "y": 14},
           "fieldConfig": {
             "defaults": {
               "unit": "bytes",
@@ -164,6 +212,9 @@ data:
               "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": true}
             },
             "overrides": [
+              {"matcher": {"id": "byName", "options": "NAR size"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#3987e5"}}]},
+              {"matcher": {"id": "byName", "options": "pulled NAR"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#199e70"}}]},
+              {"matcher": {"id": "byName", "options": "on disk"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#008300"}}]},
               {"matcher": {"id": "byName", "options": "refquota"}, "properties": [
                 {"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}},
                 {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [10, 10]}}
@@ -171,13 +222,97 @@ data:
             ]
           },
           "options": {
-            "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+            "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "diff"], "showLegend": true},
             "tooltip": {"mode": "multi", "sort": "desc"}
           },
           "targets": [
-            {"expr": "sum(attic_nar_size_bytes)", "refId": "A", "legendFormat": "NAR size", "datasource": {"type": "prometheus", "uid": "prometheus"}},
-            {"expr": "zfs_dataset_referenced_bytes{host=\"m1\",name=\"tank/cluster/nix-cache\"}", "refId": "B", "legendFormat": "on disk", "datasource": {"type": "prometheus", "uid": "prometheus"}},
-            {"expr": "zfs_dataset_referenced_quota_bytes{host=\"m1\",name=\"tank/cluster/nix-cache\"}", "refId": "C", "legendFormat": "refquota", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+            {"expr": "sum(attic_nar_size_bytes{host=\"m1\"})", "refId": "A", "legendFormat": "NAR size", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "sum(attic_pulled_nar_size_bytes{host=\"m1\"})", "refId": "B", "legendFormat": "pulled NAR", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "zfs_dataset_referenced_bytes{host=\"m1\",name=\"tank/cluster/nix-cache\"}", "refId": "C", "legendFormat": "on disk", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "zfs_dataset_referenced_quota_bytes{host=\"m1\",name=\"tank/cluster/nix-cache\"}", "refId": "D", "legendFormat": "refquota", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Store paths",
+          "description": "Steps up on push, down on attic GC (3 month retention); pulled = paths downloaded at least once",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 9, "w": 12, "x": 12, "y": 14},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0,
+              "custom": {"drawStyle": "line", "lineInterpolation": "stepAfter", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": true}
+            },
+            "overrides": [
+              {"matcher": {"id": "byName", "options": "total"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#3987e5"}}]},
+              {"matcher": {"id": "byName", "options": "pulled"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#199e70"}}]}
+            ]
+          },
+          "options": {
+            "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "diff"], "showLegend": true},
+            "tooltip": {"mode": "multi", "sort": "desc"}
+          },
+          "targets": [
+            {"expr": "sum(attic_objects{host=\"m1\"})", "refId": "A", "legendFormat": "total", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "sum(attic_pulled_objects{host=\"m1\"})", "refId": "B", "legendFormat": "pulled", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "row",
+          "title": "GC & efficiency",
+          "collapsed": true,
+          "gridPos": {"h": 1, "w": 24, "x": 0, "y": 23},
+          "panels": [
+            {
+              "type": "timeseries",
+              "title": "Storage ratio over time",
+              "description": "Drops if chunk GC falls behind object expiry",
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "gridPos": {"h": 8, "w": 12, "x": 0, "y": 24},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "suffix:x",
+                  "decimals": 2,
+                  "min": 0,
+                  "color": {"mode": "fixed", "fixedColor": "#c3c2b7"},
+                  "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": true}
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "min", "max"], "showLegend": true},
+                "tooltip": {"mode": "single"}
+              },
+              "targets": [
+                {"expr": "sum(attic_nar_size_bytes{host=\"m1\"}) / sum(zfs_dataset_referenced_bytes{host=\"m1\",name=\"tank/cluster/nix-cache\"})", "refId": "A", "legendFormat": "ratio", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+              ]
+            },
+            {
+              "type": "timeseries",
+              "title": "Pulled share over time",
+              "description": "Share of cached store paths downloaded at least once",
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "gridPos": {"h": 8, "w": 12, "x": 12, "y": 24},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "decimals": 1,
+                  "min": 0,
+                  "max": 1,
+                  "color": {"mode": "fixed", "fixedColor": "#199e70"},
+                  "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": true}
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "diff"], "showLegend": true},
+                "tooltip": {"mode": "single"}
+              },
+              "targets": [
+                {"expr": "sum(attic_pulled_objects{host=\"m1\"}) / (sum(attic_objects{host=\"m1\"}) > 0)", "refId": "A", "legendFormat": "pulled", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+              ]
+            }
           ]
         }
       ],
@@ -187,7 +322,7 @@ data:
       "templating": {"list": []},
       "time": {"from": "now-30d", "to": "now"},
       "timezone": "browser",
-      "title": "m1 nix cache",
+      "title": "m1 Nix Cache",
       "uid": "m1-nix-cache",
-      "version": 1
+      "version": 2
     }
