@@ -218,44 +218,6 @@ pages:
                 <img src="{{ .JSON.String "img" }}" alt="{{ .JSON.String "alt" }}" title="{{ .JSON.String "alt" }}" referrerpolicy="no-referrer" style="max-width:100%;height:auto">
               </a>
               <p style="margin-top:.5rem;font-size:.9em">{{ .JSON.String "title" }}</p>
-  - name: Releases
-    columns:
-      - size: small
-        widgets:
-          - type: releases
-            title: Android
-            show-source-icon: true
-            collapse-after: 10
-            repositories:
-              - bitfireAT/davx5-ose
-              - ente/ente
-              - immich-app/immich
-              - researchxxl/syncthing-android
-              - wgtunnel/android
-              - breezy-weather/breezy-weather
-              - futo-org/android-keyboard
-              - localsend/localsend
-              - librepods-org/librepods
-      - size: full
-        widgets:
-          - type: releases
-            title: Infra
-            show-source-icon: true
-            collapse-after: 10
-            repositories:
-              - siderolabs/talos
-              - kubernetes/kubernetes
-              - syncthing/syncthing
-              - fluxcd/flux2
-              - openebs/openebs
-      - size: small
-        widgets:
-          - type: rss
-            title: GrapheneOS
-            limit: 10
-            collapse-after: 10
-            feeds:
-              - url: https://grapheneos.org/releases.atom
   - name: Media
     head-widgets:
       - type: search
@@ -316,6 +278,7 @@ pages:
             headers: &seerrHeaders
               X-Api-Key: $${SEERR_API_KEY}
             template: &discoverTemplate |
+              {{ if ne .Response.StatusCode 200 }}<p class="color-negative">{{ .Response.Status }}</p>{{ end }}
               <div class="carousel-container">
                 <div class="cards-horizontal carousel-items-container">
                 {{ range .JSON.Array "results" }}
@@ -360,6 +323,7 @@ pages:
             url: https://requests.lianas.org/api/v1/request?filter=all&sort=added&take=12
             headers: *seerrHeaders
             template: |
+              {{ if ne .Response.StatusCode 200 }}<p class="color-negative">{{ .Response.Status }}</p>{{ end }}
               <div class="carousel-container">
                 <div class="cards-horizontal carousel-items-container">
                 {{ range .JSON.Array "results" }}
@@ -391,7 +355,9 @@ pages:
                 headers:
                   X-Api-Key: $${SONARR_API_KEY}
                 template: &queueTemplate |
-                  {{ if eq (len (.JSON.Array "records")) 0 }}
+                  {{ if ne .Response.StatusCode 200 }}
+                  <p class="color-negative">{{ .Response.Status }}</p>
+                  {{ else if eq (len (.JSON.Array "records")) 0 }}
                   <p>Queue empty</p>
                   {{ else }}
                   <ul class="list list-gap-10">
@@ -478,3 +444,41 @@ pages:
                 </li>
               {{ end }}
               </ul>
+  - name: Releases
+    columns:
+      - size: small
+        widgets:
+          - type: releases
+            title: Android
+            show-source-icon: true
+            collapse-after: 10
+            repositories:
+              - bitfireAT/davx5-ose
+              - ente/ente
+              - immich-app/immich
+              - researchxxl/syncthing-android
+              - wgtunnel/android
+              - breezy-weather/breezy-weather
+              - futo-org/android-keyboard
+              - localsend/localsend
+              - librepods-org/librepods
+      - size: full
+        widgets:
+          - type: releases
+            title: Infra
+            show-source-icon: true
+            collapse-after: 10
+            repositories:
+              - siderolabs/talos
+              - kubernetes/kubernetes
+              - syncthing/syncthing
+              - fluxcd/flux2
+              - openebs/openebs
+      - size: small
+        widgets:
+          - type: rss
+            title: GrapheneOS
+            limit: 10
+            collapse-after: 10
+            feeds:
+              - url: https://grapheneos.org/releases.atom
