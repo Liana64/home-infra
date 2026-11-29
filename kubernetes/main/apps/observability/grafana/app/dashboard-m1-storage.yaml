@@ -16,20 +16,105 @@ data:
       "graphTooltip": 1,
       "panels": [
         {
+          "type": "stat",
+          "title": "Pool health",
+          "description": "Worst ZFS pool state across tank and rpool",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+          "fieldConfig": {
+            "defaults": {
+              "color": {"mode": "thresholds"},
+              "mappings": [
+                {"type": "value", "options": {
+                  "0": {"text": "ONLINE", "color": "green"},
+                  "1": {"text": "DEGRADED", "color": "orange"},
+                  "2": {"text": "FAULTED", "color": "red"},
+                  "3": {"text": "OFFLINE", "color": "red"},
+                  "4": {"text": "UNAVAIL", "color": "red"},
+                  "5": {"text": "REMOVED", "color": "red"},
+                  "6": {"text": "SUSPENDED", "color": "red"}
+                }}
+              ],
+              "thresholds": {"mode": "absolute", "steps": [
+                {"color": "green", "value": null},
+                {"color": "orange", "value": 1},
+                {"color": "red", "value": 2}
+              ]}
+            },
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "none"},
+          "targets": [
+            {"expr": "max(zfs_pool_health{host=\"m1\"})", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "tank used",
+          "description": "Usable space consumed on tank, snapshots included",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+          "fieldConfig": {
+            "defaults": {"unit": "bytes", "color": {"mode": "fixed", "fixedColor": "text"}},
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area"},
+          "targets": [
+            {"expr": "zfs_dataset_used_bytes{host=\"m1\",name=\"tank\"}", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "tank free",
+          "description": "Usable space left on tank",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+          "fieldConfig": {
+            "defaults": {"unit": "bytes", "color": {"mode": "fixed", "fixedColor": "text"}},
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area"},
+          "targets": [
+            {"expr": "zfs_dataset_available_bytes{host=\"m1\",name=\"tank\"}", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "rpool free",
+          "description": "Usable space left on rpool after upfront VM disk reservations",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+          "fieldConfig": {
+            "defaults": {"unit": "bytes", "color": {"mode": "fixed", "fixedColor": "text"}},
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "area"},
+          "targets": [
+            {"expr": "zfs_dataset_available_bytes{host=\"m1\",name=\"rpool\"}", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
           "type": "bargauge",
           "title": "Pools",
-          "description": "Share of each pool in use; rpool sits high by design, its VM disks are reserved up front",
+          "description": "Share of each pool in use; tank warns at 80% and alerts at 90%; rpool sits high by design, its VM disks are reserved up front",
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 4, "w": 24, "x": 0, "y": 0},
+          "gridPos": {"h": 4, "w": 24, "x": 0, "y": 4},
           "fieldConfig": {
             "defaults": {
               "unit": "percentunit",
               "decimals": 1,
               "min": 0,
               "max": 1,
-              "color": {"mode": "fixed", "fixedColor": "#c3c2b7"}
+              "color": {"mode": "thresholds"},
+              "thresholds": {"mode": "absolute", "steps": [
+                {"color": "green", "value": null},
+                {"color": "orange", "value": 0.8},
+                {"color": "red", "value": 0.9}
+              ]}
             },
-            "overrides": []
+            "overrides": [
+              {"matcher": {"id": "byName", "options": "rpool"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#c3c2b7"}}]}
+            ]
           },
           "options": {
             "orientation": "horizontal",
@@ -44,135 +129,156 @@ data:
           ]
         },
         {
-          "type": "barchart",
-          "title": "Data pool (tank)",
-          "description": "Used space per purpose, snapshots included; other = data outside the purpose datasets",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 7, "w": 24, "x": 0, "y": 12},
-          "fieldConfig": {
-            "defaults": {
-              "unit": "bytes",
-              "color": {"mode": "palette-classic"},
-              "custom": {"fillOpacity": 90, "lineWidth": 0, "gradientMode": "none", "axisPlacement": "hidden"}
-            },
-            "overrides": [
-              {"matcher": {"id": "byName", "options": "users"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#3987e5"}}]},
-              {"matcher": {"id": "byName", "options": "media"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#d95926"}}]},
-              {"matcher": {"id": "byName", "options": "photos"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#199e70"}}]},
-              {"matcher": {"id": "byName", "options": "uploads"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#c98500"}}]},
-              {"matcher": {"id": "byName", "options": "s3"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#d55181"}}]},
-              {"matcher": {"id": "byName", "options": "nix-cache"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#008300"}}]},
-              {"matcher": {"id": "byName", "options": "backups"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#9085e9"}}]},
-              {"matcher": {"id": "byName", "options": "other"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#8a8984"}}]}
-            ]
-          },
-          "options": {
-            "orientation": "horizontal",
-            "stacking": "percent",
-            "showValue": "never",
-            "barWidth": 0.9,
-            "legend": {"displayMode": "table", "placement": "right", "calcs": ["lastNotNull"], "showLegend": true},
-            "tooltip": {"mode": "multi", "sort": "none"}
-          },
-          "targets": [
-            {"expr": "sum by (pool, purpose) (label_replace(zfs_dataset_used_bytes{host=\"m1\",pool=\"tank\",name=~\"$purposes\"}, \"purpose\", \"$1\", \"name\", \"$purpose_re\")) or label_replace(sum by (pool) (zfs_dataset_used_bytes{host=\"m1\",name=\"tank\"}) - sum by (pool) (zfs_dataset_used_bytes{host=\"m1\",pool=\"tank\",name=~\"$purposes\"}), \"purpose\", \"other\", \"\", \"\")", "format": "table", "instant": true, "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
-          ],
-          "transformations": [
-            {"id": "groupingToMatrix", "options": {"columnField": "purpose", "rowField": "pool", "valueField": "Value"}},
-            {"id": "organize", "options": {"indexByName": {"pool\\purpose": 0, "users": 1, "media": 2, "photos": 3, "uploads": 4, "s3": 5, "nix-cache": 6, "backups": 7, "other": 8}}}
-          ]
-        },
-        {
-          "type": "barchart",
-          "title": "System pool (rpool)",
-          "description": "Used space per purpose; system = root, nix, var, home; vms = Talos disks, reserved at full size up front; reserved = slack so the pool never fills",
-          "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 5, "w": 24, "x": 0, "y": 19},
-          "fieldConfig": {
-            "defaults": {
-              "unit": "bytes",
-              "color": {"mode": "palette-classic"},
-              "custom": {"fillOpacity": 90, "lineWidth": 0, "gradientMode": "none", "axisPlacement": "hidden"}
-            },
-            "overrides": [
-              {"matcher": {"id": "byName", "options": "system"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#3987e5"}}]},
-              {"matcher": {"id": "byName", "options": "vms"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#9085e9"}}]},
-              {"matcher": {"id": "byName", "options": "seaweedfs"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#d55181"}}]},
-              {"matcher": {"id": "byName", "options": "reserved"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#8a8984"}}]},
-              {"matcher": {"id": "byName", "options": "other"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#c3c2b7"}}]}
-            ]
-          },
-          "options": {
-            "orientation": "horizontal",
-            "stacking": "percent",
-            "showValue": "never",
-            "barWidth": 0.9,
-            "legend": {"displayMode": "table", "placement": "right", "calcs": ["lastNotNull"], "showLegend": true},
-            "tooltip": {"mode": "multi", "sort": "none"}
-          },
-          "targets": [
-            {"expr": "sum by (pool, purpose) (label_replace(label_replace(zfs_dataset_used_bytes{host=\"m1\",pool=\"rpool\",name=~\"$purposes\"}, \"purpose\", \"$1\", \"name\", \"$purpose_re\"), \"purpose\", \"system\", \"purpose\", \"root|nix|var|home\")) or label_replace(sum by (pool) (zfs_dataset_used_bytes{host=\"m1\",name=\"rpool\"}) - sum by (pool) (zfs_dataset_used_bytes{host=\"m1\",pool=\"rpool\",name=~\"$purposes\"}), \"purpose\", \"other\", \"\", \"\")", "format": "table", "instant": true, "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
-          ],
-          "transformations": [
-            {"id": "groupingToMatrix", "options": {"columnField": "purpose", "rowField": "pool", "valueField": "Value"}},
-            {"id": "organize", "options": {"indexByName": {"pool\\purpose": 0, "system": 1, "vms": 2, "seaweedfs": 3, "reserved": 4, "other": 5}}}
-          ]
-        },
-        {
-          "type": "barchart",
+          "type": "table",
           "title": "Quotas",
-          "description": "Live data, snapshots and room left per quota; room left shrinks early if the pool fills first; the s3 quota ignores snapshots, so its bar is quota + snapshots",
+          "description": "Usage against ZFS quota or refquota (alerts at 90% and 98%); s3 and nix-cache use refquota, counting live data only; free shrinks early if the pool fills first",
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "gridPos": {"h": 8, "w": 24, "x": 0, "y": 4},
+          "gridPos": {"h": 9, "w": 24, "x": 0, "y": 8},
           "fieldConfig": {
-            "defaults": {
-              "unit": "bytes",
-              "custom": {"fillOpacity": 90, "lineWidth": 0, "gradientMode": "none", "axisPlacement": "hidden"}
-            },
+            "defaults": {"unit": "bytes", "custom": {"align": "left"}},
             "overrides": [
-              {"matcher": {"id": "byName", "options": "purpose"}, "properties": [{"id": "custom.axisPlacement", "value": "auto"}]},
-              {"matcher": {"id": "byName", "options": "live"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#c3c2b7"}}]},
-              {"matcher": {"id": "byName", "options": "snapshots"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#8a8984"}}]},
-              {"matcher": {"id": "byName", "options": "free"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "rgba(128, 128, 128, 0.25)"}}]}
+              {"matcher": {"id": "byName", "options": "usage"}, "properties": [
+                {"id": "unit", "value": "percentunit"},
+                {"id": "decimals", "value": 1},
+                {"id": "min", "value": 0},
+                {"id": "max", "value": 1},
+                {"id": "custom.cellOptions", "value": {"type": "gauge", "mode": "basic", "valueDisplayMode": "text"}},
+                {"id": "color", "value": {"mode": "thresholds"}},
+                {"id": "thresholds", "value": {"mode": "absolute", "steps": [
+                  {"color": "green", "value": null},
+                  {"color": "orange", "value": 0.9},
+                  {"color": "red", "value": 0.98}
+                ]}}
+              ]}
             ]
           },
-          "options": {
-            "orientation": "horizontal",
-            "stacking": "percent",
-            "showValue": "auto",
-            "xField": "purpose",
-            "barWidth": 0.8,
-            "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
-            "tooltip": {"mode": "multi", "sort": "none"}
-          },
+          "options": {"showHeader": true, "cellHeight": "sm", "sortBy": [{"displayName": "usage", "desc": true}]},
           "targets": [
-            {"expr": "sum by (purpose) (label_replace(zfs_dataset_used_bytes{host=\"m1\",name=~\"$purposes\"} and ((zfs_dataset_quota_bytes > 0) or (zfs_dataset_referenced_quota_bytes > 0)), \"purpose\", \"$1\", \"name\", \"$purpose_re\"))", "format": "table", "instant": true, "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "clamp_min(sum by (purpose) (label_replace(zfs_dataset_used_bytes{host=\"m1\",name=~\"$purposes\"} and (zfs_dataset_quota_bytes > 0), \"purpose\", \"$1\", \"name\", \"$purpose_re\")) - on (purpose) sum by (purpose) (label_replace(zfs_dataset_used_by_snapshot_bytes{host=\"m1\"}, \"purpose\", \"$1\", \"name\", \"$purpose_re\")), 0) or sum by (purpose) (label_replace(zfs_dataset_referenced_bytes{host=\"m1\",name=~\"$purposes\"} and (zfs_dataset_referenced_quota_bytes > 0), \"purpose\", \"$1\", \"name\", \"$purpose_re\"))", "format": "table", "instant": true, "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
             {"expr": "sum by (purpose) (label_replace(zfs_dataset_used_by_snapshot_bytes{host=\"m1\"}, \"purpose\", \"$1\", \"name\", \"$purpose_re\"))", "format": "table", "instant": true, "refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}},
-            {"expr": "sum by (purpose) (label_replace(zfs_dataset_available_bytes{host=\"m1\",name=~\"$purposes\"}, \"purpose\", \"$1\", \"name\", \"$purpose_re\"))", "format": "table", "instant": true, "refId": "C", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+            {"expr": "sum by (purpose) (label_replace(zfs_dataset_available_bytes{host=\"m1\",name=~\"$purposes\"}, \"purpose\", \"$1\", \"name\", \"$purpose_re\"))", "format": "table", "instant": true, "refId": "C", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "sum by (purpose) (label_replace((zfs_dataset_quota_bytes{host=\"m1\",name=~\"$purposes\"} > 0) or (zfs_dataset_referenced_quota_bytes{host=\"m1\",name=~\"$purposes\"} > 0), \"purpose\", \"$1\", \"name\", \"$purpose_re\"))", "format": "table", "instant": true, "refId": "D", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "sum by (purpose) (label_replace((zfs_dataset_used_bytes{host=\"m1\",name=~\"$purposes\"} / (zfs_dataset_quota_bytes{host=\"m1\",name=~\"$purposes\"} > 0)) or (zfs_dataset_referenced_bytes{host=\"m1\",name=~\"$purposes\"} / (zfs_dataset_referenced_quota_bytes{host=\"m1\",name=~\"$purposes\"} > 0)), \"purpose\", \"$1\", \"name\", \"$purpose_re\"))", "format": "table", "instant": true, "refId": "E", "datasource": {"type": "prometheus", "uid": "prometheus"}}
           ],
           "transformations": [
             {"id": "joinByField", "options": {"byField": "purpose", "mode": "inner"}},
-            {"id": "filterFieldsByName", "options": {"include": {"names": ["purpose", "Value #A", "Value #B", "Value #C"]}}},
-            {"id": "calculateField", "options": {"mode": "binary", "binary": {"left": "Value #A", "operator": "-", "right": "Value #B"}, "alias": "live"}},
+            {"id": "filterFieldsByName", "options": {"include": {"names": ["purpose", "Value #A", "Value #B", "Value #C", "Value #D", "Value #E"]}}},
             {"id": "organize", "options": {
-              "excludeByName": {"Value #A": true},
-              "indexByName": {"purpose": 0, "live": 1, "Value #B": 2, "Value #C": 3},
-              "renameByName": {"Value #B": "snapshots", "Value #C": "free"}
-            }},
-            {"id": "sortBy", "options": {"sort": [{"field": "purpose"}]}}
+              "indexByName": {"purpose": 0, "Value #E": 1, "Value #A": 2, "Value #B": 3, "Value #C": 4, "Value #D": 5},
+              "renameByName": {"Value #E": "usage", "Value #A": "live", "Value #B": "snapshots", "Value #C": "free", "Value #D": "quota"}
+            }}
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Data pool (tank)",
+          "description": "Used space and share per purpose, snapshots included; other = data outside the purpose datasets",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 9, "w": 12, "x": 0, "y": 17},
+          "fieldConfig": {
+            "defaults": {"unit": "bytes", "custom": {"align": "left"}},
+            "overrides": [
+              {"matcher": {"id": "byName", "options": "share"}, "properties": [
+                {"id": "unit", "value": "percentunit"},
+                {"id": "decimals", "value": 1},
+                {"id": "min", "value": 0},
+                {"id": "max", "value": 1},
+                {"id": "custom.cellOptions", "value": {"type": "gauge", "mode": "basic", "valueDisplayMode": "text"}},
+                {"id": "color", "value": {"mode": "fixed", "fixedColor": "#c3c2b7"}}
+              ]}
+            ]
+          },
+          "options": {"showHeader": true, "cellHeight": "sm", "sortBy": [{"displayName": "used", "desc": true}]},
+          "targets": [
+            {"expr": "sum by (purpose) (label_replace(zfs_dataset_used_bytes{host=\"m1\",pool=\"tank\",name=~\"$purposes\"}, \"purpose\", \"$1\", \"name\", \"$purpose_re\")) or label_replace(clamp_min(sum(zfs_dataset_used_bytes{host=\"m1\",name=\"tank\"}) - sum(zfs_dataset_used_bytes{host=\"m1\",pool=\"tank\",name=~\"$purposes\"}), 0), \"purpose\", \"other\", \"\", \"\")", "format": "table", "instant": true, "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "(sum by (purpose) (label_replace(zfs_dataset_used_bytes{host=\"m1\",pool=\"tank\",name=~\"$purposes\"}, \"purpose\", \"$1\", \"name\", \"$purpose_re\")) or label_replace(clamp_min(sum(zfs_dataset_used_bytes{host=\"m1\",name=\"tank\"}) - sum(zfs_dataset_used_bytes{host=\"m1\",pool=\"tank\",name=~\"$purposes\"}), 0), \"purpose\", \"other\", \"\", \"\")) / scalar(sum(zfs_dataset_used_bytes{host=\"m1\",name=\"tank\"}))", "format": "table", "instant": true, "refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ],
+          "transformations": [
+            {"id": "joinByField", "options": {"byField": "purpose", "mode": "outer"}},
+            {"id": "filterFieldsByName", "options": {"include": {"names": ["purpose", "Value #A", "Value #B"]}}},
+            {"id": "organize", "options": {
+              "indexByName": {"purpose": 0, "Value #A": 1, "Value #B": 2},
+              "renameByName": {"Value #A": "used", "Value #B": "share"}
+            }}
+          ]
+        },
+        {
+          "type": "table",
+          "title": "System pool (rpool)",
+          "description": "Used space and share per purpose; system = root, nix, var, home; vms = Talos disks, reserved at full size up front; reserved = slack so the pool never fills",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 9, "w": 12, "x": 12, "y": 17},
+          "fieldConfig": {
+            "defaults": {"unit": "bytes", "custom": {"align": "left"}},
+            "overrides": [
+              {"matcher": {"id": "byName", "options": "share"}, "properties": [
+                {"id": "unit", "value": "percentunit"},
+                {"id": "decimals", "value": 1},
+                {"id": "min", "value": 0},
+                {"id": "max", "value": 1},
+                {"id": "custom.cellOptions", "value": {"type": "gauge", "mode": "basic", "valueDisplayMode": "text"}},
+                {"id": "color", "value": {"mode": "fixed", "fixedColor": "#c3c2b7"}}
+              ]}
+            ]
+          },
+          "options": {"showHeader": true, "cellHeight": "sm", "sortBy": [{"displayName": "used", "desc": true}]},
+          "targets": [
+            {"expr": "sum by (purpose) (label_replace(label_replace(zfs_dataset_used_bytes{host=\"m1\",pool=\"rpool\",name=~\"$purposes\"}, \"purpose\", \"$1\", \"name\", \"$purpose_re\"), \"purpose\", \"system\", \"purpose\", \"root|nix|var|home\")) or label_replace(clamp_min(sum(zfs_dataset_used_bytes{host=\"m1\",name=\"rpool\"}) - sum(zfs_dataset_used_bytes{host=\"m1\",pool=\"rpool\",name=~\"$purposes\"}), 0), \"purpose\", \"other\", \"\", \"\")", "format": "table", "instant": true, "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "(sum by (purpose) (label_replace(label_replace(zfs_dataset_used_bytes{host=\"m1\",pool=\"rpool\",name=~\"$purposes\"}, \"purpose\", \"$1\", \"name\", \"$purpose_re\"), \"purpose\", \"system\", \"purpose\", \"root|nix|var|home\")) or label_replace(clamp_min(sum(zfs_dataset_used_bytes{host=\"m1\",name=\"rpool\"}) - sum(zfs_dataset_used_bytes{host=\"m1\",pool=\"rpool\",name=~\"$purposes\"}), 0), \"purpose\", \"other\", \"\", \"\")) / scalar(sum(zfs_dataset_used_bytes{host=\"m1\",name=\"rpool\"}))", "format": "table", "instant": true, "refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ],
+          "transformations": [
+            {"id": "joinByField", "options": {"byField": "purpose", "mode": "outer"}},
+            {"id": "filterFieldsByName", "options": {"include": {"names": ["purpose", "Value #A", "Value #B"]}}},
+            {"id": "organize", "options": {
+              "indexByName": {"purpose": 0, "Value #A": 1, "Value #B": 2},
+              "renameByName": {"Value #A": "used", "Value #B": "share"}
+            }}
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Media folders",
+          "description": "Share of /tank/cluster/media per top-level folder; collected hourly on m1; hardlinks between Downloads and libraries count in each folder",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 8, "w": 24, "x": 0, "y": 26},
+          "fieldConfig": {
+            "defaults": {"unit": "bytes", "custom": {"align": "left"}},
+            "overrides": [
+              {"matcher": {"id": "byName", "options": "share"}, "properties": [
+                {"id": "unit", "value": "percentunit"},
+                {"id": "decimals", "value": 1},
+                {"id": "min", "value": 0},
+                {"id": "max", "value": 1},
+                {"id": "custom.cellOptions", "value": {"type": "gauge", "mode": "basic", "valueDisplayMode": "text"}},
+                {"id": "color", "value": {"mode": "fixed", "fixedColor": "#d95926"}}
+              ]}
+            ]
+          },
+          "options": {"showHeader": true, "cellHeight": "sm", "sortBy": [{"displayName": "size", "desc": true}]},
+          "targets": [
+            {"expr": "sum by (folder) (media_folder_used_bytes{host=\"m1\"})", "format": "table", "instant": true, "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "sum by (folder) (media_folder_used_bytes{host=\"m1\"}) / scalar(sum(media_folder_used_bytes{host=\"m1\"}))", "format": "table", "instant": true, "refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ],
+          "transformations": [
+            {"id": "joinByField", "options": {"byField": "folder", "mode": "outer"}},
+            {"id": "filterFieldsByName", "options": {"include": {"names": ["folder", "Value #A", "Value #B"]}}},
+            {"id": "organize", "options": {
+              "indexByName": {"folder": 0, "Value #A": 1, "Value #B": 2},
+              "renameByName": {"Value #A": "size", "Value #B": "share"}
+            }}
           ]
         },
         {
           "type": "row",
           "title": "Growth",
           "collapsed": true,
-          "gridPos": {"h": 1, "w": 24, "x": 0, "y": 24},
+          "gridPos": {"h": 1, "w": 24, "x": 0, "y": 34},
           "panels": [
             {
               "type": "timeseries",
               "title": "tank over time",
               "datasource": {"type": "prometheus", "uid": "prometheus"},
-              "gridPos": {"h": 8, "w": 24, "x": 0, "y": 25},
+              "gridPos": {"h": 8, "w": 24, "x": 0, "y": 35},
               "fieldConfig": {
                 "defaults": {
                   "unit": "bytes",
@@ -196,16 +302,101 @@ data:
                 ]
               },
               "options": {
-                "legend": {"displayMode": "table", "placement": "right", "calcs": ["diff"], "showLegend": true},
+                "legend": {"displayMode": "table", "placement": "right", "calcs": ["lastNotNull", "diff"], "showLegend": true},
                 "tooltip": {"mode": "multi", "sort": "desc"}
               },
               "targets": [
-                {"expr": "sum by (purpose) (label_replace(zfs_dataset_used_bytes{host=\"m1\",pool=\"tank\",name=~\"$purposes\"}, \"purpose\", \"$1\", \"name\", \"$purpose_re\")) or label_replace(sum(zfs_dataset_used_bytes{host=\"m1\",name=\"tank\"}) - sum(zfs_dataset_used_bytes{host=\"m1\",pool=\"tank\",name=~\"$purposes\"}), \"purpose\", \"other\", \"\", \"\")", "legendFormat": "{{purpose}}", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+                {"expr": "sum by (purpose) (label_replace(zfs_dataset_used_bytes{host=\"m1\",pool=\"tank\",name=~\"$purposes\"}, \"purpose\", \"$1\", \"name\", \"$purpose_re\")) or label_replace(clamp_min(sum(zfs_dataset_used_bytes{host=\"m1\",name=\"tank\"}) - sum(zfs_dataset_used_bytes{host=\"m1\",pool=\"tank\",name=~\"$purposes\"}), 0), \"purpose\", \"other\", \"\", \"\")", "legendFormat": "{{purpose}}", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+              ]
+            },
+            {
+              "type": "timeseries",
+              "title": "rpool over time",
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "gridPos": {"h": 8, "w": 12, "x": 0, "y": 43},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "bytes",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineWidth": 1,
+                    "fillOpacity": 80,
+                    "showPoints": "never",
+                    "stacking": {"mode": "normal", "group": "A"}
+                  }
+                },
+                "overrides": [
+                  {"matcher": {"id": "byName", "options": "system"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#3987e5"}}]},
+                  {"matcher": {"id": "byName", "options": "vms"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#9085e9"}}]},
+                  {"matcher": {"id": "byName", "options": "seaweedfs"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#d55181"}}]},
+                  {"matcher": {"id": "byName", "options": "reserved"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#8a8984"}}]},
+                  {"matcher": {"id": "byName", "options": "other"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#c3c2b7"}}]}
+                ]
+              },
+              "options": {
+                "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "diff"], "showLegend": true},
+                "tooltip": {"mode": "multi", "sort": "desc"}
+              },
+              "targets": [
+                {"expr": "sum by (purpose) (label_replace(label_replace(zfs_dataset_used_bytes{host=\"m1\",pool=\"rpool\",name=~\"$purposes\"}, \"purpose\", \"$1\", \"name\", \"$purpose_re\"), \"purpose\", \"system\", \"purpose\", \"root|nix|var|home\")) or label_replace(clamp_min(sum(zfs_dataset_used_bytes{host=\"m1\",name=\"rpool\"}) - sum(zfs_dataset_used_bytes{host=\"m1\",pool=\"rpool\",name=~\"$purposes\"}), 0), \"purpose\", \"other\", \"\", \"\")", "legendFormat": "{{purpose}}", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+              ]
+            },
+            {
+              "type": "timeseries",
+              "title": "Pool free space",
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "gridPos": {"h": 8, "w": 12, "x": 12, "y": 43},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "bytes",
+                  "min": 0,
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineWidth": 2,
+                    "fillOpacity": 10,
+                    "showPoints": "never"
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "diff"], "showLegend": true},
+                "tooltip": {"mode": "multi", "sort": "desc"}
+              },
+              "targets": [
+                {"expr": "zfs_dataset_available_bytes{host=\"m1\",name=~\"tank|rpool\"}", "legendFormat": "{{name}}", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+              ]
+            },
+            {
+              "type": "timeseries",
+              "title": "Media folders over time",
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "gridPos": {"h": 8, "w": 24, "x": 0, "y": 51},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "bytes",
+                  "custom": {
+                    "drawStyle": "line",
+                    "lineWidth": 1,
+                    "fillOpacity": 80,
+                    "showPoints": "never",
+                    "stacking": {"mode": "normal", "group": "A"}
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "legend": {"displayMode": "table", "placement": "right", "calcs": ["lastNotNull", "diff"], "showLegend": true},
+                "tooltip": {"mode": "multi", "sort": "desc"}
+              },
+              "targets": [
+                {"expr": "sum by (folder) (media_folder_used_bytes{host=\"m1\"})", "legendFormat": "{{folder}}", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
               ]
             }
           ]
         }
       ],
+      "refresh": "5m",
       "schemaVersion": 39,
       "tags": ["zfs", "m1"],
       "templating": {
@@ -228,5 +419,5 @@ data:
       "timezone": "browser",
       "title": "m1 Storage",
       "uid": "m1-storage",
-      "version": 1
+      "version": 2
     }
