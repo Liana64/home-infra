@@ -1,0 +1,19 @@
+{
+  "trash_id": "75c5904ecbf5b1b48908ec0ab69bfbd8",
+  "trash_scores": {
+    "default": 9999
+  },
+  "name": "LQ Exception: LAMA",
+  "includeCustomFormatWhenRenaming": false,
+  "specifications": [
+    {
+      "name": "LAMA",
+      "implementation": "ReleaseGroupSpecification",
+      "negate": false,
+      "required": false,
+      "fields": {
+        "value": "^(LAMA)$"
+      }
+    }
+  ]
+}

@@ -82,3 +82,9 @@ spec:
           - path: /config/recyclarr.yaml
             subPath: recyclarr.yaml
             readOnly: true
+          - path: /config/settings.yml
+            subPath: settings.yml
+            readOnly: true
+          - path: /config/custom-formats/radarr/lama.json
+            subPath: lama.json
+            readOnly: true

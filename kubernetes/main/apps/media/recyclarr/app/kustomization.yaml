@@ -10,6 +10,8 @@ configMapGenerator:
   - name: recyclarr-configmap
     files:
       - config/recyclarr.yaml
+      - config/settings.yml
+      - config/lama.json
 generatorOptions:
   disableNameSuffixHash: true
   annotations:

@@ -45,5 +45,12 @@ radarr:
 
     quality_profiles:
       - trash_id: d1d67249d3890e49bc12e275d989a7e9 # HD Bluray + WEB
+        min_format_score: -1
         reset_unmatched_scores:
           enabled: true
+
+    custom_formats:
+      - trash_ids:
+          - 75c5904ecbf5b1b48908ec0ab69bfbd8 # LQ Exception: LAMA
+        assign_scores_to:
+          - trash_id: d1d67249d3890e49bc12e275d989a7e9

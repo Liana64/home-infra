@@ -1,0 +1,7 @@
+---
+# yaml-language-server: $schema=https://schemas.recyclarr.dev/v8/settings-schema.json
+resource_providers:
+  - name: local-radarr
+    type: custom-formats
+    service: radarr
+    path: /config/custom-formats/radarr
