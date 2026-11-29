@@ -94,6 +94,7 @@ spec:
               TZ: "${TIMEZONE}"
               UMASK: "022"
               QBT_WEBUI_PORT: &port 8080
+              QBT_BitTorrent__MergeTrackersEnabled: "false"
               QBT_BitTorrent__Session__Interface: net1
               QBT_BitTorrent__Session__InterfaceName: net1
               QBT_BitTorrent__Session__DefaultSavePath: "/media/Downloads"
