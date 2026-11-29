@@ -123,9 +123,10 @@ tasks:
       IMAGE: *image
       NAME:
         sh: yq '.nodes | with_entries(select(.value.ip == "{{.node}}")) | keys | .[0]' {{.TALOS_CLUSTER_FILE}}
+      SILENCES: "node={{.NAME}} instance=~{{.node}}:.*"
     cmds:
       - task: health
-      - for: ["node={{.NAME}}", "instance=~{{.node}}:.*"]
+      - for: { var: SILENCES }
         task: :silence
         vars: { MATCHERS: "'{{.ITEM}}'", DURATION: 20m, COMMENT: "talos upgrade" }
       - talosctl -n {{.node}} upgrade --image {{.IMAGE}} --timeout=10m {{.CLI_ARGS}}
