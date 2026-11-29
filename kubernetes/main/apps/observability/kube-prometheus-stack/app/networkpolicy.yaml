@@ -30,14 +30,6 @@ spec:
     # scrapes every namespace, kubelets and the apiserver
     - toEntities:
         - cluster
-    - toCIDR:
-        - ${N1_HOST}/32
-        - ${N2_HOST}/32
-        - ${N3_HOST}/32
-      toPorts:
-        - ports:
-            - port: "9100"
-              protocol: TCP
     # m1 NAS exporters — outside the cluster, `world` to cilium
     - toCIDR:
         - ${M1_HOST}/32
@@ -114,6 +106,12 @@ spec:
       toPorts:
         - ports:
             - port: "8080"
+              protocol: TCP
+    - toCIDR:
+        - ${OFFSITE_HOST}/32
+      toPorts:
+        - ports:
+            - port: "2586"
               protocol: TCP
 ---
 apiVersion: cilium.io/v2

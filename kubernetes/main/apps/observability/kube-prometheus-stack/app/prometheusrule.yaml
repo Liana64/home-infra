@@ -233,7 +233,9 @@ spec:
         - alert: HostDown
           annotations:
             summary: "{{ $labels.host }} is down"
-          expr: up{job="scrapeConfig/observability/hosts"} == 0
+          expr: |
+            up{job="scrapeConfig/observability/hosts"} == 0
+              or label_replace(kube_node_status_condition{job="kube-state-metrics",condition="Ready",status="true"} == 0, "host", "$1", "node", "(.+)")
           for: 2m
           labels:
             severity: critical

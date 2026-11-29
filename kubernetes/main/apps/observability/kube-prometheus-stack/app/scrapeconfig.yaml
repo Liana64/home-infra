@@ -10,12 +10,6 @@ spec:
   staticConfigs:
     - targets: ["${M1_HOST}:9100"]
       labels: { host: m1 }
-    - targets: ["${N1_HOST}:9100"]
-      labels: { host: n1 }
-    - targets: ["${N2_HOST}:9100"]
-      labels: { host: n2 }
-    - targets: ["${N3_HOST}:9100"]
-      labels: { host: n3 }
 ---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/scrapeconfig_v1alpha1.json
 apiVersion: monitoring.coreos.com/v1alpha1
