@@ -41,6 +41,11 @@ spec:
                   secretKeyRef:
                     name: glance-includes
                     key: radarr-api-key
+              LIDARR_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: glance-includes
+                    key: lidarr-api-key
               SEERR_API_KEY:
                 valueFrom:
                   secretKeyRef:

@@ -62,3 +62,7 @@ radarr:
         assign_scores_to:
           - trash_id: d1d67249d3890e49bc12e275d989a7e9
           - trash_id: 64fb5f9858489bdac2af690e27c8f42f
+
+    custom_format_groups:
+      skip:
+        - f8bf8eab4617f12dfdbd16303d8da245 # [Optional] Golden Rule HD
