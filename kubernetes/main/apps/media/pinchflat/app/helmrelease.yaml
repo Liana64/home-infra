@@ -54,6 +54,45 @@ spec:
               limits:
                 memory: 3584Mi
 
+      sync-genres:
+        type: cronjob
+        cronjob:
+          schedule: "@hourly"
+          backoffLimit: 0
+          concurrencyPolicy: Forbid
+          successfulJobsHistory: 0
+          failedJobsHistory: 1
+        pod:
+          restartPolicy: Never
+        containers:
+          app:
+            image:
+              repository: docker.io/library/busybox
+              tag: 1.38.0@sha256:fd7dc98638c8e305f4dc34e979f1c0fdfdcaeb0fbf8fcff77ae834b6da3d7e6e
+            command:
+              - /bin/sh
+              - -eu
+              - -c
+              - |
+                umask 0002
+                for nfo in /downloads/*/*/tvshow.nfo; do
+                  [ -f "$nfo" ] || continue
+                  grep -Fq '</tvshow>' "$nfo" || continue
+                  cat=$(basename "$(dirname "$(dirname "$nfo")")" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+                  grep -Fq "<genre>${cat}</genre>" "$nfo" && continue
+                  tmp="${nfo}.tmp.$$"
+                  awk -v g="  <genre>${cat}</genre>" '/<\/tvshow>/{print g} {print}' "$nfo" > "$tmp" && mv "$tmp" "$nfo"
+                done
+            resources:
+              requests:
+                cpu: 10m
+              limits:
+                memory: 32Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+
     defaultPodOptions:
       automountServiceAccountToken: false
       affinity:
@@ -113,8 +152,10 @@ spec:
         accessMode: ReadWriteOnce
         size: 1Gi
         retain: true
-        globalMounts:
-          - path: /config
+        advancedMounts:
+          pinchflat:
+            app:
+              - path: /config
       media:
         existingClaim: media
         globalMounts:
@@ -122,5 +163,7 @@ spec:
             subPath: YouTube
       tmp:
         type: emptyDir
-        globalMounts:
-          - path: /tmp
+        advancedMounts:
+          pinchflat:
+            app:
+              - path: /tmp
