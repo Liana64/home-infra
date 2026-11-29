@@ -257,63 +257,131 @@ pages:
             feeds:
               - url: https://grapheneos.org/releases.atom
   - name: Media
+    head-widgets:
+      - type: search
+        search-engine: https://requests.lianas.org/search?query={QUERY}
+        new-tab: true
+        autofocus: true
+        bangs:
+          - title: Jellyfin
+            shortcut: "!j"
+            url: https://jellyfin.lianas.org/web/#/search?query={QUERY}
     columns:
       - size: small
         widgets:
           - type: custom-api
-            title: Requests
-            cache: 15m
-            url: https://requests.lianas.org/api/v1/request?filter=all&sort=added&take=10
-            headers:
-              X-Api-Key: $${SEERR_API_KEY}
+            title: This week
+            cache: 30m
             template: |
-              {{ if eq (len (.JSON.Array "results")) 0 }}
-              <p>No requests</p>
-              {{ else }}
-              <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
-              {{ range .JSON.Array "results" }}
-                {{ $path := concat (.String "type") "/" (.String "media.tmdbId") }}
-                {{ $item := newRequest (concat "https://requests.lianas.org/api/v1/" $path) | withHeader "X-Api-Key" "$${SEERR_API_KEY}" | getResponse }}
-                {{ $req := .Int "status" }}
-                {{ $media := .Int "media.status" }}
-                {{ $state := "processing" }}
-                {{ if eq $req 1 }}{{ $state = "pending" }}{{ else if eq $req 3 }}{{ $state = "declined" }}{{ else if eq $req 4 }}{{ $state = "failed" }}{{ else if ge $media 6 }}{{ $state = "removed" }}{{ else if eq $media 5 }}{{ $state = "available" }}{{ else if eq $media 4 }}{{ $state = "partial" }}{{ end }}
+              {{ $from := now | startOfDay | formatTime "rfc3339" }}
+              {{ $to := offsetNow "168h" | formatTime "rfc3339" }}
+              {{ $sonarr := newRequest "https://sonarr.labs.lianas.org/api/v3/calendar" | withHeader "X-Api-Key" "$${SONARR_API_KEY}" | withParameter "includeSeries" "true" | withParameter "start" $from | withParameter "end" $to | getResponse }}
+              {{ $radarr := newRequest "https://radarr.labs.lianas.org/api/v3/calendar" | withHeader "X-Api-Key" "$${RADARR_API_KEY}" | withParameter "start" $from | withParameter "end" $to | getResponse }}
+              {{ $win0 := now | startOfDay }}
+              {{ $win1 := offsetNow "168h" }}
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="12">
+              {{ if ne $sonarr.Response.StatusCode 200 }}<li class="color-negative">Sonarr: {{ $sonarr.Response.Status }}</li>{{ end }}
+              {{ $day := "" }}
+              {{ range sortByTime "airDateUtc" "rfc3339" "asc" ($sonarr.JSON.Array "") }}
+                {{ $d := (.String "airDateUtc" | parseTime "rfc3339").Local.Format "Monday, Jan 2" }}
+                {{ if ne $d $day }}{{ $day = $d }}<li class="size-h5 color-subdue margin-top-10">{{ $d }}</li>{{ end }}
                 <li>
-                  <a class="size-h4 color-primary-if-not-visited block text-truncate" href="https://requests.lianas.org/{{ $path }}" target="_blank">{{ $item.JSON.StringOr "title" ($item.JSON.StringOr "name" $path) }}</a>
+                  <div class="size-h4 color-primary text-truncate">{{ .String "series.title" }}</div>
+                  <ul class="list-horizontal-text flex-nowrap">
+                    <li class="shrink-0">S{{ printf "%02d" (.Int "seasonNumber") }}E{{ printf "%02d" (.Int "episodeNumber") }}</li>
+                    <li class="min-width-0 text-truncate">{{ .String "title" }}</li>
+                  </ul>
+                </li>
+              {{ end }}
+              {{ if ne $radarr.Response.StatusCode 200 }}<li class="color-negative margin-top-10">Radarr: {{ $radarr.Response.Status }}</li>
+              {{ else if $radarr.JSON.Array "" }}<li class="size-h5 color-subdue margin-top-10">Movies</li>{{ end }}
+              {{ range $radarr.JSON.Array "" }}
+                <li>
+                  <div class="size-h4 color-primary text-truncate">{{ .String "title" }}</div>
                   <ul class="list-horizontal-text">
-                    <li class="{{ if eq $state "available" }}color-positive{{ else if or (eq $state "declined") (eq $state "failed") }}color-negative{{ end }}">{{ $state }}</li>
-                    <li>{{ .String "requestedBy.displayName" }}</li>
-                    <li {{ .String "createdAt" | parseTime "rfc3339" | toRelativeTime }}></li>
+                    {{ $t := .String "inCinemas" | parseTime "rfc3339" }}{{ if and ($t.After $win0) ($t.Before $win1) }}<li>cinemas {{ $t.Local.Format "Mon" }}</li>{{ end }}
+                    {{ $t = .String "digitalRelease" | parseTime "rfc3339" }}{{ if and ($t.After $win0) ($t.Before $win1) }}<li>digital {{ $t.Local.Format "Mon" }}</li>{{ end }}
+                    {{ $t = .String "physicalRelease" | parseTime "rfc3339" }}{{ if and ($t.After $win0) ($t.Before $win1) }}<li>physical {{ $t.Local.Format "Mon" }}</li>{{ end }}
                   </ul>
                 </li>
               {{ end }}
               </ul>
-              {{ end }}
       - size: full
         widgets:
           - type: custom-api
-            title: Airing
-            cache: 30m
-            url: https://sonarr.labs.lianas.org/api/v3/calendar?includeSeries=true
-            headers:
-              X-Api-Key: $${SONARR_API_KEY}
+            title: Trending
+            frameless: true
+            cache: 6h
+            url: https://requests.lianas.org/api/v1/discover/trending
+            headers: &seerrHeaders
+              X-Api-Key: $${SEERR_API_KEY}
+            template: &discoverTemplate |
+              <div class="carousel-container">
+                <div class="cards-horizontal carousel-items-container">
+                {{ range .JSON.Array "results" }}
+                  {{ if .String "posterPath" }}
+                  {{ $date := or (.String "releaseDate") (.String "firstAirDate") }}
+                  {{ $status := .Int "mediaInfo.status" }}
+                  <a class="card widget-content-frame thumbnail-parent" href="https://requests.lianas.org/{{ .String "mediaType" }}/{{ .Int "id" }}" target="_blank" rel="noreferrer">
+                    <img class="thumbnail" loading="lazy" src="https://image.tmdb.org/t/p/w342{{ .String "posterPath" }}" alt="" style="aspect-ratio:2/3;object-fit:cover">
+                    <div class="margin-top-10 margin-bottom-widget padding-inline-widget">
+                      <div class="text-truncate color-primary">{{ or (.String "title") (.String "name") }}</div>
+                      <ul class="list-horizontal-text flex-nowrap margin-top-7">
+                        {{ if .Float "voteAverage" }}<li>★ {{ printf "%.1f" (.Float "voteAverage") }}</li>{{ end }}
+                        {{ if $date }}<li>{{ slice $date 0 4 }}</li>{{ end }}
+                        {{ if eq $status 5 }}<li class="color-positive">available</li>{{ else if and (ge $status 2) (le $status 4) }}<li>requested</li>{{ end }}
+                      </ul>
+                    </div>
+                  </a>
+                  {{ end }}
+                {{ end }}
+                </div>
+              </div>
+          - type: group
+            widgets:
+              - type: custom-api
+                title: Upcoming movies
+                frameless: true
+                cache: 6h
+                url: https://requests.lianas.org/api/v1/discover/movies/upcoming
+                headers: *seerrHeaders
+                template: *discoverTemplate
+              - type: custom-api
+                title: Upcoming series
+                frameless: true
+                cache: 6h
+                url: https://requests.lianas.org/api/v1/discover/tv/upcoming
+                headers: *seerrHeaders
+                template: *discoverTemplate
+          - type: custom-api
+            title: Requests
+            frameless: true
+            cache: 15m
+            url: https://requests.lianas.org/api/v1/request?filter=all&sort=added&take=12
+            headers: *seerrHeaders
             template: |
-              {{ if eq (len (.JSON.Array "")) 0 }}
-              <p>Nothing airing today</p>
-              {{ else }}
-              <ul class="list list-gap-10">
-              {{ range .JSON.Array "" }}
-                <li>
-                  <div class="size-h4 color-primary">{{ .String "series.title" }}</div>
-                  <ul class="list-horizontal-text">
-                    <li>S{{ printf "%02d" (.Int "seasonNumber") }}E{{ printf "%02d" (.Int "episodeNumber") }}</li>
-                    <li>{{ .String "title" }}</li>
-                    <li {{ .String "airDateUtc" | parseTime "rfc3339" | toRelativeTime }}></li>
-                  </ul>
-                </li>
-              {{ end }}
-              </ul>
-              {{ end }}
+              <div class="carousel-container">
+                <div class="cards-horizontal carousel-items-container">
+                {{ range .JSON.Array "results" }}
+                  {{ $path := concat (.String "type") "/" (.String "media.tmdbId") }}
+                  {{ $item := newRequest (concat "https://requests.lianas.org/api/v1/" $path) | withHeader "X-Api-Key" "$${SEERR_API_KEY}" | getResponse }}
+                  {{ $req := .Int "status" }}
+                  {{ $media := .Int "media.status" }}
+                  {{ $state := "processing" }}
+                  {{ if eq $req 1 }}{{ $state = "pending" }}{{ else if eq $req 3 }}{{ $state = "declined" }}{{ else if eq $req 4 }}{{ $state = "failed" }}{{ else if ge $media 6 }}{{ $state = "removed" }}{{ else if eq $media 5 }}{{ $state = "available" }}{{ else if eq $media 4 }}{{ $state = "partial" }}{{ end }}
+                  <a class="card widget-content-frame thumbnail-parent" href="https://requests.lianas.org/{{ $path }}" target="_blank" rel="noreferrer">
+                    <img class="thumbnail" loading="lazy" src="https://image.tmdb.org/t/p/w342{{ $item.JSON.String "posterPath" }}" alt="" style="aspect-ratio:2/3;object-fit:cover">
+                    <div class="margin-top-10 margin-bottom-widget padding-inline-widget">
+                      <div class="text-truncate color-primary">{{ or ($item.JSON.String "title") ($item.JSON.String "name") $path }}</div>
+                      <ul class="list-horizontal-text flex-nowrap margin-top-7">
+                        <li class="shrink-0 {{ if eq $state "available" }}color-positive{{ else if or (eq $state "declined") (eq $state "failed") }}color-negative{{ end }}">{{ $state }}</li>
+                        <li class="min-width-0 text-truncate">{{ .String "requestedBy.displayName" }}</li>
+                      </ul>
+                    </div>
+                  </a>
+                {{ end }}
+                </div>
+              </div>
           - type: group
             widgets:
               - type: custom-api
