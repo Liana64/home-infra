@@ -29,7 +29,7 @@ data:
             "defaults": {
               "unit": "bps",
               "min": 0,
-              "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "spanNulls": true }
+              "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "spanNulls": 120000 }
             },
             "overrides": [
               {
@@ -62,22 +62,22 @@ data:
           },
           "targets": [
             {
-              "expr": "sum(sum_over_time(netflow:bytes:rate1m{in_if=~\"$wan_if|$vpn_tunnels\"}[$__interval])) * 8 * 60000 / $__interval_ms",
+              "expr": "sum_over_time((sum(netflow:bytes:rate1m{in_if=~\"$wan_if|$vpn_tunnels\", out_if!=\"0\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
               "legendFormat": "Download",
               "refId": "A"
             },
             {
-              "expr": "sum(sum_over_time(netflow:bytes:rate1m{out_if=\"$wan_if\", in_if!=\"0\"}[$__interval])) * 8 * 60000 / $__interval_ms",
+              "expr": "sum_over_time((sum(netflow:bytes:rate1m{out_if=\"$wan_if\", in_if!=\"0\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
               "legendFormat": "Upload",
               "refId": "B"
             },
             {
-              "expr": "sum(sum_over_time(netflow:bytes:rate1m{in_if=~\"$vpn_tunnels\"}[$__interval])) * 8 * 60000 / $__interval_ms",
+              "expr": "sum_over_time((sum(netflow:bytes:rate1m{in_if=~\"$vpn_tunnels\", out_if!=\"0\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
               "legendFormat": "VPN download",
               "refId": "C"
             },
             {
-              "expr": "sum(sum_over_time(netflow:bytes:rate1m{in_if=\"$vpn_if\", out_if=\"$wan_if\"}[$__interval])) * 8 * 60000 / $__interval_ms",
+              "expr": "sum_over_time((sum(netflow:bytes:rate1m{in_if=~\"$vpn_if\", out_if=\"$wan_if\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
               "legendFormat": "VPN upload",
               "refId": "D"
             }
@@ -94,7 +94,7 @@ data:
             "defaults": {
               "unit": "bps",
               "min": 0,
-              "custom": { "drawStyle": "line", "lineWidth": 1, "fillOpacity": 30, "stacking": { "mode": "normal" }, "spanNulls": true }
+              "custom": { "drawStyle": "line", "lineWidth": 1, "fillOpacity": 30, "stacking": { "mode": "normal" }, "spanNulls": 120000 }
             },
             "overrides": [
               { "matcher": { "id": "byName", "options": "8" }, "properties": [{ "id": "displayName", "value": "CLUSTER" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#3274d9" } }] },
@@ -119,7 +119,7 @@ data:
           },
           "targets": [
             {
-              "expr": "sum by (in_if) (sum_over_time(netflow:bytes:rate1m{out_if=\"$wan_if\", in_if!=\"0\"}[$__interval])) * 8 * 60000 / $__interval_ms",
+              "expr": "sum_over_time((sum by (in_if) (netflow:bytes:rate1m{out_if=\"$wan_if\", in_if!=\"0\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
               "legendFormat": "{{in_if}}",
               "refId": "A"
             }
@@ -136,7 +136,7 @@ data:
             "defaults": {
               "unit": "bps",
               "min": 0,
-              "custom": { "drawStyle": "line", "lineWidth": 1, "fillOpacity": 30, "stacking": { "mode": "normal" }, "spanNulls": true }
+              "custom": { "drawStyle": "line", "lineWidth": 1, "fillOpacity": 30, "stacking": { "mode": "normal" }, "spanNulls": 120000 }
             },
             "overrides": [
               { "matcher": { "id": "byName", "options": "8" }, "properties": [{ "id": "displayName", "value": "CLUSTER" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#3274d9" } }] },
@@ -161,7 +161,7 @@ data:
           },
           "targets": [
             {
-              "expr": "sum by (out_if) (sum_over_time(netflow:bytes:rate1m{in_if=~\"$wan_if|$vpn_tunnels\"}[$__interval])) * 8 * 60000 / $__interval_ms",
+              "expr": "sum_over_time((sum by (out_if) (netflow:bytes:rate1m{in_if=~\"$wan_if|$vpn_tunnels\", out_if!=\"0\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
               "legendFormat": "{{out_if}}",
               "refId": "A"
             }
@@ -185,7 +185,7 @@ data:
           ],
           "targets": [
             {
-              "expr": "topk(15, sum by (dst_addr) (sum_over_time({app=\"goflow2\"} |~ `\"in_if\":($wan_if|$vpn_tunnels),` | json in_bytes, dst_addr | unwrap in_bytes | __error__=\"\" [$__range])))",
+              "expr": "topk(15, sum by (dst_addr) (sum_over_time({app=\"goflow2\"} |~ `\"in_if\":($wan_if|$vpn_tunnels)[,}]` !~ `\"out_if\":0[,}]` | json in_bytes, dst_addr | unwrap in_bytes | __error__=\"\" [$__range])))",
               "queryType": "instant",
               "refId": "A"
             }
@@ -209,7 +209,7 @@ data:
           ],
           "targets": [
             {
-              "expr": "topk(15, sum by (src_addr) (sum_over_time({app=\"goflow2\"} |~ `\"out_if\":$wan_if[,}]` !~ `\"in_if\":0,` | json in_bytes, src_addr | unwrap in_bytes | __error__=\"\" [$__range])))",
+              "expr": "topk(15, sum by (src_addr) (sum_over_time({app=\"goflow2\"} |~ `\"out_if\":$wan_if[,}]` !~ `\"in_if\":0[,}]` | json in_bytes, src_addr | unwrap in_bytes | __error__=\"\" [$__range])))",
               "queryType": "instant",
               "refId": "A"
             }

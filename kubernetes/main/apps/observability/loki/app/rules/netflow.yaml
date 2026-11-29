@@ -5,4 +5,4 @@ groups:
     rules:
       - record: netflow:bytes:rate1m
         expr: |
-          sum by (in_if, out_if, etype) (rate({app="goflow2"} | json in_bytes, in_if, out_if, etype | unwrap in_bytes | __error__="" [1m]))
+          sum by (sampler_address, in_if, out_if, etype) (rate({app="goflow2"} | json sampler_address, in_bytes, in_if, out_if, etype | unwrap in_bytes | __error__="" [1m]))
