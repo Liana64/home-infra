@@ -22,7 +22,7 @@ spec:
             # renovate: datasource=docker depName=ghcr.io/liana64/continuwuity
             image:
               repository: ghcr.io/liana64/continuwuity
-              tag: 26.9.4@sha256:e9c51110e742ddd324e33c0fe27298c2e52a4560025d7d9876a3bed0ca375e67
+              tag: 26.11.0@sha256:f07d3db057aa7888b3241d736e841b6b597dc351543ac1f89cce0e29957c3c65
             env:
               TZ: "${TIMEZONE}"
               TOKIO_WORKER_THREADS: "2"
