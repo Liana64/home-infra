@@ -48,4 +48,4 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: postgres-org-backup
-        serverName: postgres-org-v18
+        serverName: postgres-org-v19

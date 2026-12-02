@@ -86,7 +86,7 @@ spec:
       - name: vector
         image:
           # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/pgvector
-          reference: ghcr.io/cloudnative-pg/pgvector:0.8.7-18-trixie@sha256:36dd07720447813c0659c6d8a961e1bc79a4324c6d6de46cd57f6201b70db53a
+          reference: ghcr.io/cloudnative-pg/pgvector:0.8.7-19-trixie@sha256:40e695f557128fa9403f78c6706d9ddaaa95255fcfa41f3e45ba22239d722bbd
     pg_hba:
       - hostnossl all all all reject
     parameters:
@@ -110,4 +110,4 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: postgres-home-backup
-        serverName: postgres-home-v18
+        serverName: postgres-home-v19
