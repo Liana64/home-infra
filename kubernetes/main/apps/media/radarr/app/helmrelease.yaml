@@ -30,10 +30,22 @@ spec:
 
         containers:
           app:
-            # renovate: datasource=docker depName=ghcr.io/liana64/radarr-develop
+            # renovate: datasource=docker depName=ghcr.io/home-operations/radarr
             image:
-              repository: ghcr.io/liana64/radarr-develop
-              tag: 6.4.4@sha256:81dc738ef31b0ecb8529f539b9e2a056de7b844f87b2979169158e17e4c3514e
+              repository: ghcr.io/home-operations/radarr
+              tag: 7.1.0.10948@sha256:d259bde2be6b1997c1832cf981d50017f919b305ed3dc9ce445c4661956553f3
+            command: ["/usr/bin/catatonit", "--", "/landlock/landrun"]
+            args:
+              - --best-effort
+              - --log-level=info
+              - --env=*
+              - --ignore-missing
+              - --unrestricted-network
+              - --rox=/usr,/lib,/bin,/app,/entrypoint.sh
+              - --ro=/etc,/proc,/sys/fs/cgroup,/dev/urandom
+              - --rw=/config,/media,/tmp,/dev/null
+              - --
+              - /entrypoint.sh
             env:
               DOTNET_EnableDiagnostics: "0"
               RADARR__APP__INSTANCENAME: Radarr
@@ -114,6 +126,12 @@ spec:
             hosts: [*host]
 
     persistence:
+      landlock:
+        type: image
+        # renovate: datasource=docker depName=ghcr.io/liana64/landrun
+        image: ghcr.io/liana64/landrun:0.1.17@sha256:bad5500bd0e4e1e2e9b85a3691a86ddae2b687f3cf178c557b5d92fe4b986348
+        globalMounts:
+          - path: /landlock
       config:
         storageClass: cluster-nvme
         accessMode: ReadWriteOnce

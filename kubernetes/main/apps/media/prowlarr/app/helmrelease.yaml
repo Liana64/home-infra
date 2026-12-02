@@ -26,10 +26,22 @@ spec:
             #fsGroupChangePolicy: OnRootMismatch
         containers:
           app:
-            # renovate: datasource=docker depName=ghcr.io/liana64/prowlarr-develop
+            # renovate: datasource=docker depName=ghcr.io/home-operations/prowlarr
             image:
-              repository: ghcr.io/liana64/prowlarr-develop
-              tag: 2.6.5@sha256:d00b3b9ebe52e035bb10b908f00bcbc15c40c14e09e980272e505f1dfe3a7ef0
+              repository: ghcr.io/home-operations/prowlarr
+              tag: 3.1.0.5799@sha256:15b68a6e69f893a3ede6fed405594d3f5d9e9d13648246a0fefbafe4fd7f595b
+            command: ["/usr/bin/catatonit", "--", "/landlock/landrun"]
+            args:
+              - --best-effort
+              - --log-level=info
+              - --env=*
+              - --ignore-missing
+              - --unrestricted-network
+              - --rox=/usr,/lib,/bin,/app,/entrypoint.sh
+              - --ro=/etc,/proc,/sys/fs/cgroup,/dev/urandom
+              - --rw=/config,/tmp,/dev/null
+              - --
+              - /entrypoint.sh
             env:
               DOTNET_EnableDiagnostics: "0"
               PROWLARR__APP__INSTANCENAME: Prowlarr
@@ -108,6 +120,12 @@ spec:
           - secretName: prowlarr-tls
             hosts: [*host]
     persistence:
+      landlock:
+        type: image
+        # renovate: datasource=docker depName=ghcr.io/liana64/landrun
+        image: ghcr.io/liana64/landrun:0.1.17@sha256:bad5500bd0e4e1e2e9b85a3691a86ddae2b687f3cf178c557b5d92fe4b986348
+        globalMounts:
+          - path: /landlock
       config:
         storageClass: cluster-nvme
         accessMode: ReadWriteOnce

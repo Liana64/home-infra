@@ -30,10 +30,22 @@ spec:
 
         containers:
           app:
-            # renovate: datasource=docker depName=ghcr.io/liana64/bazarr
+            # renovate: datasource=docker depName=ghcr.io/home-operations/bazarr
             image:
-              repository: ghcr.io/liana64/bazarr
-              tag: 1.6.0@sha256:10e3189da2e2cc67e60f6e138caea193de71dc6458edecb4fb420a4cb7436d69
+              repository: ghcr.io/home-operations/bazarr
+              tag: 1.6.2@sha256:6c40dfa683f767d28d1dc502837ed0a5a57682a84231f03e704e2b3f61b25a46
+            command: ["/usr/bin/catatonit", "--", "/landlock/landrun"]
+            args:
+              - --best-effort
+              - --log-level=info
+              - --env=*
+              - --ignore-missing
+              - --unrestricted-network
+              - --rox=/usr,/lib,/bin,/app,/entrypoint.sh
+              - --ro=/etc,/proc,/sys/fs/cgroup,/dev/urandom
+              - --rw=/config,/media,/tmp,/dev/null
+              - --
+              - /entrypoint.sh
             probes:
               liveness: &probes
                 enabled: true
@@ -103,6 +115,12 @@ spec:
             hosts: [*host]
 
     persistence:
+      landlock:
+        type: image
+        # renovate: datasource=docker depName=ghcr.io/liana64/landrun
+        image: ghcr.io/liana64/landrun:0.1.17@sha256:bad5500bd0e4e1e2e9b85a3691a86ddae2b687f3cf178c557b5d92fe4b986348
+        globalMounts:
+          - path: /landlock
       config:
         storageClass: cluster-nvme
         accessMode: ReadWriteOnce

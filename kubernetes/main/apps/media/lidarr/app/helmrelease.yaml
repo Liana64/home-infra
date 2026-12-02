@@ -30,10 +30,22 @@ spec:
 
         containers:
           app:
-            # renovate: datasource=docker depName=ghcr.io/liana64/lidarr-develop
+            # renovate: datasource=docker depName=ghcr.io/home-operations/lidarr
             image:
-              repository: ghcr.io/liana64/lidarr-develop
-              tag: 3.1.6.5078@sha256:fd841aadaa7e66635ccff23c9d98236ba3ef6a9655999edd8076ad4f5caaded2
+              repository: ghcr.io/home-operations/lidarr
+              tag: 3.2.1.5196@sha256:ecbcc0dc629576ccba4af6d54de2fd0ac83b175f3c4fccf3024c44a2d01dbc7f
+            command: ["/usr/bin/catatonit", "--", "/landlock/landrun"]
+            args:
+              - --best-effort
+              - --log-level=info
+              - --env=*
+              - --ignore-missing
+              - --unrestricted-network
+              - --rox=/usr,/lib,/bin,/app,/entrypoint.sh
+              - --ro=/etc,/proc,/sys/fs/cgroup,/dev/urandom
+              - --rw=/config,/media,/tmp,/dev/null
+              - --
+              - /entrypoint.sh
             env:
               DOTNET_EnableDiagnostics: "0"
               LIDARR__APP__INSTANCENAME: Lidarr
@@ -114,6 +126,12 @@ spec:
             hosts: [*host]
 
     persistence:
+      landlock:
+        type: image
+        # renovate: datasource=docker depName=ghcr.io/liana64/landrun
+        image: ghcr.io/liana64/landrun:0.1.17@sha256:bad5500bd0e4e1e2e9b85a3691a86ddae2b687f3cf178c557b5d92fe4b986348
+        globalMounts:
+          - path: /landlock
       config:
         storageClass: cluster-nvme
         accessMode: ReadWriteOnce
