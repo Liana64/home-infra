@@ -76,15 +76,29 @@ spec:
           # Streaming variant (100 r/s, burst 300): galleries fire dozens of thumbnail requests per scroll.
           traefik.ingress.kubernetes.io/router.middlewares: "networking-traefik-middleware-ratelimit-streaming@kubernetescrd,networking-traefik-middleware-chain-no-auth-anubis-org@kubernetescrd"
         hosts:
-          - host: &host "photos.${ORG_DOMAIN}"
-            paths:
+          - host: &orgHost "photos.${ORG_DOMAIN}"
+            paths: &root
               - path: /
                 service:
                   identifier: app
                   port: http
         tls:
           - secretName: immich-proxy-tls
-            hosts: [*host]
+            hosts: [*orgHost]
+
+      personal:
+        className: traefik-external
+        annotations:
+          cert-manager.io/cluster-issuer: "letsencrypt-production"
+          external-dns.alpha.kubernetes.io/target: "external.${PERSONAL_DOMAIN}"
+          traefik.ingress.kubernetes.io/router.entrypoints: "websecure"
+          traefik.ingress.kubernetes.io/router.middlewares: "networking-traefik-middleware-ratelimit-streaming@kubernetescrd,networking-traefik-middleware-chain-no-auth-anubis@kubernetescrd"
+        hosts:
+          - host: &personalHost "photos.${PERSONAL_DOMAIN}"
+            paths: *root
+        tls:
+          - secretName: immich-proxy-personal-tls
+            hosts: [*personalHost]
 
       assets:
         className: traefik-external
@@ -92,8 +106,8 @@ spec:
           traefik.ingress.kubernetes.io/router.entrypoints: "websecure"
           traefik.ingress.kubernetes.io/router.middlewares: "networking-traefik-middleware-ratelimit-streaming@kubernetescrd,networking-traefik-middleware-chain-no-auth@kubernetescrd"
         hosts:
-          - host: *host
-            paths:
+          - host: *orgHost
+            paths: &assets
               - path: /share/static
                 pathType: Prefix
                 service:
@@ -114,6 +128,8 @@ spec:
                 service:
                   identifier: app
                   port: http
+          - host: *personalHost
+            paths: *assets
     persistence:
       tmp:
         type: emptyDir
