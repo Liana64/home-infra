@@ -1,5 +1,9 @@
 ---
-# yaml-language-server: $schema=https://schemas.recyclarr.dev/v8/settings-schema.json
+# yaml-language-server: $schema=https://schemas.recyclarr.dev/latest/settings-schema.json
+server:
+  bind_address: 0.0.0.0
+  logging:
+    files: false
 resource_providers:
   - name: local-radarr
     type: custom-formats

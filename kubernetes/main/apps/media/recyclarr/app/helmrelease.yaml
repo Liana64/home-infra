@@ -13,20 +13,12 @@ spec:
   values:
     controllers:
       recyclarr:
-        type: cronjob
+        strategy: Recreate
 
         annotations:
           reloader.stakater.com/auto: "true"
 
-        cronjob:
-          schedule: "@daily"
-          backoffLimit: 0
-          concurrencyPolicy: Forbid
-          failedJobsHistory: 1
-          successfulJobsHistory: 0
-
         pod:
-          restartPolicy: Never
           securityContext:
             runAsNonRoot: true
             runAsUser: 1000
@@ -40,15 +32,38 @@ spec:
             image:
               repository: ghcr.io/recyclarr/recyclarr
               tag: 9.0.0@sha256:4973d11b18b5ef09fb226f4161eecb16434ff7e6b43c56d50fceb52fb22c66c7
-            args: ["sync"]
             envFrom:
               - secretRef:
                   name: recyclarr-secret
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /livez
+                    port: &management 7983
+                  periodSeconds: 10
+                  failureThreshold: 60
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /livez
+                    port: *management
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: *management
             resources:
               requests:
                 cpu: 10m
               limits:
-                memory: 128Mi
+                memory: 512Mi
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -79,7 +94,7 @@ spec:
         type: configMap
         name: recyclarr-configmap
         globalMounts:
-          - path: /config/recyclarr.yaml
+          - path: /config/configs/recyclarr.yaml
             subPath: recyclarr.yaml
             readOnly: true
           - path: /config/settings.yml
@@ -88,3 +103,7 @@ spec:
           - path: /config/custom-formats/radarr/lama.json
             subPath: lama.json
             readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
