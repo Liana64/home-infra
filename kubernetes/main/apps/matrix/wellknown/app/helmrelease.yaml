@@ -1,0 +1,119 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app wellknown
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  values:
+    controllers:
+      wellknown:
+        replicas: 2
+        strategy: RollingUpdate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            # renovate: datasource=docker depName=nginx
+            image:
+              repository: docker.io/library/nginx
+              tag: 1.31.10-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+            command: ["/landlock/landrun"]
+            args:
+              - --best-effort
+              - --log-level=info
+              - --rox=/usr,/lib
+              - --ro=/etc
+              - --rw=/tmp
+              - --bind-tcp=8080
+              - --env=PATH
+              - --
+              - /usr/sbin/nginx
+              - -e
+              - stderr
+              - -g
+              - daemon off;
+            probes:
+              liveness:
+                enabled: true
+              readiness:
+                enabled: true
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+              limits:
+                memory: 64Mi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      hostUsers: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile: { type: RuntimeDefault }
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: *app
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: 8080
+    ingress:
+      org: &ingress
+        className: traefik-external
+        annotations:
+          cert-manager.io/cluster-issuer: "letsencrypt-production"
+          traefik.ingress.kubernetes.io/router.entrypoints: "websecure"
+          traefik.ingress.kubernetes.io/router.middlewares: "networking-traefik-middleware-ratelimit-streaming@kubernetescrd,networking-traefik-middleware-chain-matrix@kubernetescrd"
+        hosts:
+          - host: &org "${ORG_DOMAIN}"
+            paths: &paths
+              - path: /.well-known/matrix
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - secretName: wellknown-org-tls
+            hosts: [*org]
+      personal:
+        <<: *ingress
+        hosts:
+          - host: &personal "${PERSONAL_DOMAIN}"
+            paths: *paths
+        tls:
+          - secretName: wellknown-personal-tls
+            hosts: [*personal]
+    persistence:
+      config:
+        type: configMap
+        name: wellknown-configmap
+        globalMounts:
+          - path: /etc/nginx/nginx.conf
+            subPath: nginx.conf
+            readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+      landlock:
+        type: image
+        # renovate: datasource=docker depName=ghcr.io/liana64/landrun
+        image: ghcr.io/liana64/landrun:0.2.0@sha256:1b0710e7bf89a963438cf117af104e963bd1bcf1f839b0c97729ea85de2f9153
+        globalMounts:
+          - path: /landlock

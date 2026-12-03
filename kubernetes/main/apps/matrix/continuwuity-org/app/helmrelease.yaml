@@ -146,23 +146,6 @@ spec:
         tls:
           - secretName: *tls
             hosts: [*host]
-      # delegation for the apex server_name; landing-org serves / on this host
-      wellknown:
-        className: traefik-external
-        annotations:
-          cert-manager.io/cluster-issuer: "letsencrypt-production"
-          traefik.ingress.kubernetes.io/router.entrypoints: "websecure"
-          traefik.ingress.kubernetes.io/router.middlewares: "networking-traefik-middleware-ratelimit-streaming@kubernetescrd,networking-traefik-middleware-chain-matrix@kubernetescrd"
-        hosts:
-          - host: &apexHost "${ORG_DOMAIN}"
-            paths:
-              - path: /.well-known/matrix
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - secretName: continuwuity-org-wellknown-tls
-            hosts: [*apexHost]
 
     persistence:
       data:

@@ -8,3 +8,4 @@ resources:
   - ./continuwuity-org/ks.yaml
   - ./continuwuity-personal/ks.yaml
   - ./cinny/ks.yaml
+  - ./wellknown/ks.yaml
