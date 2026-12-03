@@ -40,7 +40,7 @@ spec:
               CONTINUWUITY_WELL_KNOWN__CLIENT: "https://matrix.${PERSONAL_DOMAIN}"
               CONTINUWUITY_WELL_KNOWN__SUPPORT_EMAIL: "liana@${PERSONAL_DOMAIN}"
               CONTINUWUITY_LOG: info
-              CONTINUWUITY_IP_RANGE_DENYLIST: '${MATRIX_IP_RANGE_DENYLIST}'
+              CONTINUWUITY_IP_RANGE_DENYLIST: ${MATRIX_IP_RANGE_DENYLIST}
             envFrom:
               - secretRef:
                   name: continuwuity-personal-secret
