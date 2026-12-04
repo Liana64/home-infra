@@ -1,0 +1,297 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catbox-proxy-script
+data:
+  proxy.mjs: |
+    import { X509Certificate, timingSafeEqual } from "node:crypto";
+    import { readFileSync } from "node:fs";
+    import http from "node:http";
+    import https from "node:https";
+    import net from "node:net";
+    import tls from "node:tls";
+
+    const PORT = Number(process.env.PORT || "8080");
+    const CATBOX_HOST = process.env.CATBOX_HOST;
+    const CATBOX_PORT = Number(process.env.CATBOX_PORT || "9292");
+    const CATBOX_KEY = process.env.CATBOX_LLM_API_KEY;
+    const OPNSENSE_HOST = process.env.OPNSENSE_HOST;
+    const WOL_KEY = process.env.CATBOX_WOL_KEY;
+    const WOL_SECRET = process.env.CATBOX_WOL_SECRET;
+    const WOL_UUID = process.env.CATBOX_WOL_UUID;
+    const WAKE_TIMEOUT_MS = Number(process.env.WAKE_TIMEOUT_MS || "35000");
+    const MODELS = (process.env.MODELS || "gemma-4-26b-a4b").split(",").map((s) => s.trim()).filter(Boolean);
+    const MAX_BODY_BYTES = 32 * 1024 * 1024;
+
+    for (const k of ["CATBOX_HOST", "CATBOX_LLM_API_KEY", "OPNSENSE_HOST", "CATBOX_WOL_KEY", "CATBOX_WOL_SECRET", "CATBOX_WOL_UUID"]) {
+      if (!process.env[k]) throw new Error(`missing required env: ${k}`);
+    }
+
+    class PinnedAgent extends https.Agent {
+      constructor(pemPath) {
+        super({ keepAlive: false });
+        this.pinned = new X509Certificate(readFileSync(pemPath));
+      }
+      createConnection(options, cb) {
+        let settled = false;
+        const finish = (err, sock) => {
+          if (settled) return;
+          settled = true;
+          cb(err, sock);
+        };
+        const tcpTimeout = Math.min(options.tcpTimeout || 2000, 5000);
+        const tlsTimeout = Math.min(options.timeout || 10_000, 10_000);
+        const raw = net.connect({ host: options.host, port: Number(options.port) });
+        raw.setTimeout(tcpTimeout, () => {
+          const err = new Error("TCP connect timeout");
+          err.code = "ETIMEDOUT";
+          raw.destroy(err);
+        });
+        raw.once("error", (err) => finish(err));
+        raw.once("connect", () => {
+          raw.setTimeout(0);
+          const sock = tls.connect({
+            socket: raw,
+            rejectUnauthorized: false,
+            minVersion: "TLSv1.2",
+          });
+          sock.setTimeout(tlsTimeout, () => {
+            const err = new Error("TLS handshake timeout");
+            err.code = "ETIMEDOUT";
+            sock.destroy(err);
+          });
+          sock.once("secureConnect", () => {
+            sock.setTimeout(0);
+            const peer = sock.getPeerCertificate(true);
+            const now = Date.now();
+            const ok =
+              peer?.raw &&
+              peer.raw.length === this.pinned.raw.length &&
+              timingSafeEqual(peer.raw, this.pinned.raw) &&
+              now >= Date.parse(peer.valid_from) &&
+              now <= Date.parse(peer.valid_to);
+            if (!ok) {
+              const err = new Error("peer certificate mismatch or expired");
+              err.code = "ERR_CERT_PIN_MISMATCH";
+              sock.destroy(err);
+              finish(err);
+              return;
+            }
+            finish(null, sock);
+          });
+          sock.once("error", (err) => finish(err));
+          sock.once("close", () => {
+            if (!settled) {
+              const err = new Error("socket closed before TLS handshake");
+              err.code = "ECONNRESET";
+              finish(err);
+            }
+          });
+        });
+      }
+    }
+
+    const catboxAgent = new PinnedAgent("/certs/catbox.crt");
+    const opnsenseAgent = new PinnedAgent("/certs/opnsense.crt");
+
+    function probeHealth(timeoutMs = 8000) {
+      return new Promise((resolve, reject) => {
+        const req = https.request(
+          { host: CATBOX_HOST, port: CATBOX_PORT, path: "/health", method: "GET", agent: catboxAgent, tcpTimeout: 2000, timeout: timeoutMs },
+          (res) => {
+            res.resume();
+            if (res.statusCode === 200) resolve();
+            else reject(Object.assign(new Error(`health status ${res.statusCode}`), { code: "EHEALTH" }));
+          },
+        );
+        req.on("timeout", () => req.destroy(Object.assign(new Error("health timeout"), { code: "ETIMEDOUT" })));
+        req.on("error", reject);
+        req.end();
+      });
+    }
+
+    function sendWol() {
+      const body = JSON.stringify({ uuid: WOL_UUID });
+      const auth = Buffer.from(`${WOL_KEY}:${WOL_SECRET}`).toString("base64");
+      return new Promise((resolve, reject) => {
+        const req = https.request(
+          {
+            host: OPNSENSE_HOST,
+            port: 443,
+            path: "/api/wol/wol/set",
+            method: "POST",
+            agent: opnsenseAgent,
+            timeout: 5000,
+            headers: {
+              Authorization: `Basic ${auth}`,
+              "Content-Type": "application/json",
+              "Content-Length": Buffer.byteLength(body),
+            },
+          },
+          (res) => {
+            let data = "";
+            res.setEncoding("utf8");
+            res.on("data", (c) => (data += c));
+            res.on("end", () => {
+              if (res.statusCode >= 200 && res.statusCode < 300) resolve();
+              else reject(new Error(`OPNsense WoL HTTP ${res.statusCode}: ${data.slice(0, 200)}`));
+            });
+          },
+        );
+        req.on("timeout", () => req.destroy(new Error("OPNsense WoL timeout")));
+        req.on("error", reject);
+        req.end(body);
+      });
+    }
+
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    let lastWolMs = 0;
+    let wakeInflight = null;
+
+    class BusyError extends Error {
+      constructor(msg) { super(msg); this.status = 503; this.code = "catbox_busy"; }
+    }
+    class WakeTimeoutError extends Error {
+      constructor(msg) { super(msg); this.status = 504; this.code = "catbox_wake_timeout"; }
+    }
+
+    async function ensureAwake() {
+      if (wakeInflight) return wakeInflight;
+      wakeInflight = (async () => {
+        try {
+          await probeHealth(8000);
+          return;
+        } catch (err) {
+          if (err.code === "ECONNRESET") {
+            throw new BusyError("catbox is busy (TV or gaming active)");
+          }
+          if (err.code === "ERR_CERT_PIN_MISMATCH") throw err;
+        }
+
+        if (Date.now() - lastWolMs >= 30_000) {
+          console.log("waking catbox via OPNsense WoL");
+          await sendWol();
+          lastWolMs = Date.now();
+        }
+
+        const deadline = Date.now() + WAKE_TIMEOUT_MS;
+        while (Date.now() < deadline) {
+          await sleep(1000);
+          try {
+            await probeHealth(8000);
+            console.log("catbox inference ready");
+            return;
+          } catch (err) {
+            if (err.code === "ECONNRESET") {
+              throw new BusyError("catbox is busy (TV or gaming active)");
+            }
+            if (err.code === "ERR_CERT_PIN_MISMATCH") throw err;
+          }
+        }
+        throw new WakeTimeoutError(`catbox did not become ready within ${WAKE_TIMEOUT_MS / 1000}s`);
+      })();
+      try {
+        await wakeInflight;
+      } finally {
+        wakeInflight = null;
+      }
+    }
+
+    function readBody(req) {
+      return new Promise((resolve, reject) => {
+        const chunks = [];
+        let total = 0;
+        req.on("data", (chunk) => {
+          total += chunk.length;
+          if (total > MAX_BODY_BYTES) {
+            req.destroy();
+            reject(Object.assign(new Error("request body too large"), { status: 413 }));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        req.on("end", () => resolve(Buffer.concat(chunks)));
+        req.on("error", reject);
+      });
+    }
+
+    function sendJsonError(res, status, message, code = "proxy_error") {
+      if (res.headersSent) return;
+      const payload = JSON.stringify({ error: { message, type: "server_error", code } });
+      res.writeHead(status, { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(payload) });
+      res.end(payload);
+    }
+
+    const server = http.createServer(async (req, res) => {
+      const url = new URL(req.url, "http://localhost");
+      if (req.method === "GET" && url.pathname === "/healthz") {
+        res.writeHead(200, { "Content-Type": "text/plain" });
+        res.end("ok\n");
+        return;
+      }
+      if (req.method === "GET" && (url.pathname === "/v1/models" || url.pathname === "/models")) {
+        const body = JSON.stringify({
+          object: "list",
+          data: MODELS.map((id) => ({ id, object: "model", created: 1767225600, owned_by: "catbox" })),
+        });
+        res.writeHead(200, { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) });
+        res.end(body);
+        return;
+      }
+
+      let body;
+      try {
+        body = await readBody(req);
+        await ensureAwake();
+      } catch (err) {
+        const status = err.status || 502;
+        console.error(`pre-flight failed (${status}): ${err.message}`);
+        sendJsonError(res, status, err.message, err.code);
+        return;
+      }
+
+      const headers = { ...req.headers };
+      delete headers.host;
+      delete headers.authorization;
+      delete headers["x-api-key"];
+      delete headers.connection;
+      delete headers["transfer-encoding"];
+      headers.authorization = `Bearer ${CATBOX_KEY}`;
+      if (body.length > 0) headers["content-length"] = String(body.length);
+
+      const upReq = https.request(
+        {
+          host: CATBOX_HOST,
+          port: CATBOX_PORT,
+          path: req.url,
+          method: req.method,
+          headers,
+          agent: catboxAgent,
+          timeout: 600_000,
+        },
+        (upRes) => {
+          res.writeHead(upRes.statusCode || 502, upRes.headers);
+          upRes.pipe(res);
+        },
+      );
+      res.on("close", () => {
+        if (!res.writableEnded) upReq.destroy();
+      });
+      upReq.on("timeout", () => upReq.destroy(new Error("upstream inference timeout")));
+      upReq.on("error", (err) => {
+        console.error(`upstream error: ${err.message}`);
+        if (res.headersSent) {
+          res.end();
+          return;
+        }
+        const status = err.code === "ECONNRESET" ? 503 : 502;
+        const msg = err.code === "ECONNRESET" ? "catbox inference preempted (TV or gaming started)" : err.message;
+        sendJsonError(res, status, msg, err.code);
+      });
+      upReq.end(body);
+    });
+
+    server.listen(PORT, "0.0.0.0", () => {
+      console.log(`catbox-proxy listening on :${PORT} -> https://${CATBOX_HOST}:${CATBOX_PORT} (WoL via ${OPNSENSE_HOST})`);
+    });

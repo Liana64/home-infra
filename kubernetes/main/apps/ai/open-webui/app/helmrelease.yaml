@@ -12,6 +12,8 @@ spec:
     namespace: flux-system
   values:
     defaultPodOptions:
+      automountServiceAccountToken: false
+      hostUsers: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -27,10 +29,30 @@ spec:
           reloader.stakater.com/auto: "true"
         containers:
           app:
+            # renovate: datasource=docker depName=ghcr.io/open-webui/open-webui
             image:
               repository: ghcr.io/open-webui/open-webui
-              tag: v0.11.0@sha256:72c0ba641ba75e7aa52655cb242570906ececd09b1140fb736483038a22b3228
+              tag: v0.13.5@sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22
+            command: ["/landlock/landrun"]
+            args:
+              - --best-effort
+              - --log-level=info
+              - --ignore-missing
+              - --env=*
+              - --rox=/usr,/lib,/lib64,/bin,/app
+              - --ro=/etc,/proc,/sys/fs/cgroup,/dev/urandom,/dev/random
+              - --rw=/app/backend/data,/tmp,/dev/shm,/dev/null
+              - --bind-tcp=8080
+              - --connect-tcp=53
+              - --connect-tcp=443
+              - --connect-tcp=8080
+              - --connect-tcp=8443
+              - --
+              - /bin/bash
+              - /app/backend/start.sh
             env:
+              HOME: /tmp
+              XDG_CACHE_HOME: /tmp
               WEBUI_URL: "https://models.${PERSONAL_DOMAIN}"
               ENABLE_SIGNUP: "true"
               DEFAULT_USER_ROLE: "pending"
@@ -42,18 +64,13 @@ spec:
               ENABLE_OLLAMA_API: "false"
               ENABLE_OPENAI_API: "true"
               # env renders sorted, $() expansion breaks if key vars sort after OPENAI_API_KEYS
-              LLAMA_CPP_API_KEY:
-                valueFrom:
-                  secretKeyRef:
-                    name: llama-cpp-secret
-                    key: LLAMA_ARG_API_KEY
               FIREWORKS_API_KEY:
                 valueFrom:
                   secretKeyRef:
                     name: open-webui-secret
                     key: FIREWORKS_API_KEY
-              OPENAI_API_BASE_URLS: http://llama-cpp.ai.svc.cluster.local:8080/v1;https://api.fireworks.ai/inference/v1
-              OPENAI_API_KEYS: $(LLAMA_CPP_API_KEY);$(FIREWORKS_API_KEY)
+              OPENAI_API_BASE_URLS: http://catbox-proxy.ai.svc.cluster.local:8080/v1;https://api.fireworks.ai/inference/v1
+              OPENAI_API_KEYS: catbox-local;$(FIREWORKS_API_KEY)
               DATA_DIR: /app/backend/data
             envFrom:
               - secretRef:
@@ -72,7 +89,15 @@ spec:
                   failureThreshold: 6
               readiness: *probes
               startup:
-                enabled: false
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 30
             resources:
               requests:
                 cpu: 100m
@@ -119,3 +144,9 @@ spec:
         retain: true
         globalMounts:
           - path: /app/backend/data
+      landlock:
+        type: image
+        # renovate: datasource=docker depName=ghcr.io/liana64/landrun
+        image: ghcr.io/liana64/landrun:0.2.0@sha256:1b0710e7bf89a963438cf117af104e963bd1bcf1f839b0c97729ea85de2f9153
+        globalMounts:
+          - path: /landlock

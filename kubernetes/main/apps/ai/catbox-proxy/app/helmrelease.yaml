@@ -1,0 +1,117 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app catbox-proxy
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+    namespace: flux-system
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      hostUsers: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+    controllers:
+      catbox-proxy:
+        strategy: RollingUpdate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            # renovate: datasource=docker depName=docker.io/library/node
+            image:
+              repository: docker.io/library/node
+              tag: 22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+            command: ["/landlock/landrun"]
+            args:
+              - --best-effort
+              - --log-level=info
+              - --ignore-missing
+              - --rox=/usr,/lib
+              - --ro=/app,/certs,/etc,/proc,/sys/fs/cgroup,/dev/urandom,/dev/random
+              - --rw=/dev/null
+              - --bind-tcp=8080
+              - --connect-tcp=443
+              - --connect-tcp=${CATBOX_AI_PORT}
+              - --env=PATH
+              - --env=TZ
+              - --env=PORT
+              - --env=CATBOX_HOST
+              - --env=CATBOX_PORT
+              - --env=CATBOX_LLM_API_KEY
+              - --env=OPNSENSE_HOST
+              - --env=CATBOX_WOL_KEY
+              - --env=CATBOX_WOL_SECRET
+              - --env=CATBOX_WOL_UUID
+              - --env=MODELS
+              - --env=WAKE_TIMEOUT_MS
+              - --
+              - /usr/local/bin/node
+              - /app/proxy.mjs
+            env:
+              TZ: "${TIMEZONE}"
+              PORT: "8080"
+              CATBOX_HOST: "${CATBOX_HOST}"
+              CATBOX_PORT: "${CATBOX_AI_PORT}"
+              OPNSENSE_HOST: "${OPNSENSE_HOST}"
+              MODELS: "gemma-4-26b-a4b"
+              WAKE_TIMEOUT_MS: "35000"
+            envFrom:
+              - secretRef:
+                  name: catbox-proxy-secret
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 8080
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+              readiness: *probes
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+    service:
+      app:
+        controller: *app
+        ports:
+          http:
+            port: 8080
+    persistence:
+      script:
+        type: configMap
+        name: catbox-proxy-script
+        globalMounts:
+          - path: /app/proxy.mjs
+            subPath: proxy.mjs
+            readOnly: true
+      certs:
+        type: configMap
+        name: catbox-proxy-certs
+        globalMounts:
+          - path: /certs
+            readOnly: true
+      landlock:
+        type: image
+        # renovate: datasource=docker depName=ghcr.io/liana64/landrun
+        image: ghcr.io/liana64/landrun:0.2.0@sha256:1b0710e7bf89a963438cf117af104e963bd1bcf1f839b0c97729ea85de2f9153
+        globalMounts:
+          - path: /landlock

@@ -11,8 +11,8 @@ spec:
     labels:
       app.kubernetes.io/name: *app
   dependsOn:
-    - name: llama-cpp
-      namespace: flux-system
+    - name: catbox-proxy
+    - name: traefik
   path: ./kubernetes/main/apps/ai/open-webui/app
   prune: true
   sourceRef:

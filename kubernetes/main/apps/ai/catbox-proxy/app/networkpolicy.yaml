@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: catbox-proxy
+  namespace: ai
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: catbox-proxy
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: open-webui
+            io.kubernetes.pod.namespace: ai
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    - toCIDR:
+        - ${CATBOX_HOST}/32
+      toPorts:
+        - ports:
+            - port: "${CATBOX_AI_PORT}"
+              protocol: TCP
+    - toCIDR:
+        - ${OPNSENSE_HOST}/32
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

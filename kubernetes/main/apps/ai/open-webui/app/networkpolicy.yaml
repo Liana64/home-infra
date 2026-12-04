@@ -1,4 +1,5 @@
 ---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumnetworkpolicy_v2.json
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -25,8 +26,8 @@ spec:
             io.kubernetes.pod.namespace: networking
             app.kubernetes.io/instance: traefik-networking
         - matchLabels:
-            app.kubernetes.io/name: llama-cpp
             io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: catbox-proxy
   egress:
     - toEndpoints:
         - matchLabels:
@@ -41,14 +42,18 @@ spec:
               - matchPattern: "*"
     - toEndpoints:
         - matchLabels:
-            app.kubernetes.io/name: llama-cpp
+            app.kubernetes.io/name: catbox-proxy
             io.kubernetes.pod.namespace: ai
       toPorts:
         - ports:
             - port: "8080"
               protocol: TCP
-    - toEntities:
-        - world
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
       toPorts:
         - ports:
             - port: "443"
