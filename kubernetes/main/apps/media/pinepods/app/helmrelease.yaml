@@ -95,6 +95,7 @@ spec:
                 memory: 128Mi
     defaultPodOptions:
       automountServiceAccountToken: false
+      runtimeClassName: gvisor
       enableServiceLinks: false
       securityContext:
         runAsNonRoot: true

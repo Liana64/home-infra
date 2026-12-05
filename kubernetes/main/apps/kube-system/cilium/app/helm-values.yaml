@@ -11,7 +11,7 @@
 autoDirectNodeRoutes: true
 bpf:
   masquerade: true
-  datapathMode: netkit
+  datapathMode: veth
   preallocateMaps: true
   #tproxy: true
   tproxy: false

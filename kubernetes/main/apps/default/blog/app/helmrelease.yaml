@@ -52,7 +52,7 @@ spec:
 
     defaultPodOptions:
       automountServiceAccountToken: false
-      hostUsers: false
+      runtimeClassName: gvisor
       securityContext:
         runAsNonRoot: true
         runAsUser: 101

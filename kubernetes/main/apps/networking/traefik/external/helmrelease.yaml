@@ -28,7 +28,7 @@ spec:
     deployment:
       enabled: true
       kind: DaemonSet
-      hostUsers: false
+      runtimeClassName: gvisor
       additionalVolumes:
         - name: crowdsec-bouncer-plugin
           image:

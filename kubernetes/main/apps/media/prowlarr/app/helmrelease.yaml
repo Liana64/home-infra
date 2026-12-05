@@ -79,7 +79,7 @@ spec:
                   - ALL
     defaultPodOptions:
       automountServiceAccountToken: false
-      hostUsers: false
+      runtimeClassName: gvisor
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:

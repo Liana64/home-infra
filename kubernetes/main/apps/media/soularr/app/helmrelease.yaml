@@ -49,6 +49,7 @@ spec:
                 memory: 1Gi
     defaultPodOptions:
       automountServiceAccountToken: false
+      runtimeClassName: gvisor
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000

@@ -14,7 +14,7 @@ spec:
   values:
     defaultPodOptions:
       automountServiceAccountToken: false
-      hostUsers: false
+      runtimeClassName: gvisor
     controllers:
       flaresolverr:
         replicas: 1

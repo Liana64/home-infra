@@ -63,7 +63,7 @@ spec:
                 custom: true
                 spec:
                   exec:
-                    command: ["test", "-e", "/sys/class/net/net1"]
+                    command: ["grep", "-q", "net1:", "/proc/net/dev"]
                   periodSeconds: 30
         pod:
           annotations:
@@ -159,6 +159,7 @@ spec:
                   - ALL
     defaultPodOptions:
       automountServiceAccountToken: false
+      runtimeClassName: gvisor
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:

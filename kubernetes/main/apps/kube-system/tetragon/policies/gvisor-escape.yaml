@@ -1,0 +1,23 @@
+---
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: gvisor-escape
+spec:
+  kprobes:
+    - call: sys_execve
+      syscall: true
+      args:
+        - index: 0
+          type: string
+      selectors:
+        - matchBinaries:
+            - operator: In
+              values: ["/usr/local/bin/runsc"]
+              followChildren: true
+          matchArgs:
+            - index: 0
+              operator: NotEqual
+              values:
+                - /usr/local/bin/runsc
+                - /proc/self/exe
