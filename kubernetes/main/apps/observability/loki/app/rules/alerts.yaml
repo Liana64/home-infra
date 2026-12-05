@@ -107,10 +107,38 @@ groups:
           severity: warning
         annotations:
           summary: "{{ $value }} unauthorized or forbidden apiserver requests from {{ $labels.user }} in 10m"
-      - alert: KubeClusterRoleBindingChanged
+      - alert: KubeRbacChanged
         expr: |
-          sum by (user, name) (count_over_time({job="audit"} | json user="user.username", resource="objectRef.resource", name="objectRef.name", verb="verb", code="responseStatus.code" | resource="clusterrolebindings" and verb=~"create|update|patch|delete" and code=~"2.." and user!~"system:(apiserver|serviceaccount:flux-system:.*)" [5m])) > 0
+          sum by (user, resource, namespace, name) (count_over_time({job="audit"}
+            | json user="user.username", resource="objectRef.resource", namespace="objectRef.namespace", name="objectRef.name", verb="verb", code="responseStatus.code"
+            | resource=~"clusterroles|clusterrolebindings|roles|rolebindings" and verb=~"create|update|patch|delete" and code=~"2.."
+            | user!~"system:(apiserver|serviceaccount:(flux-system:.*|kube-system:clusterrole-aggregation-controller|database:cnpg-cloudnative-pg|volsync-system:.*))"
+          [5m])) > 0
         labels:
           severity: warning
         annotations:
-          summary: "{{ $labels.user }} changed ClusterRoleBinding {{ $labels.name }} outside Flux"
+          summary: "{{ $labels.user }} changed {{ $labels.resource }} {{ $labels.namespace }}/{{ $labels.name }} outside Flux"
+      - alert: KubeWorkloadWrite
+        expr: |
+          sum by (user, src, resource, namespace, name) (count_over_time({job="audit"}
+            | json user="user.username", src="sourceIPs[0]", resource="objectRef.resource", subresource="objectRef.subresource", namespace="objectRef.namespace", name="objectRef.name", verb="verb", code="responseStatus.code"
+            | resource=~"pods|deployments|daemonsets|statefulsets|jobs|cronjobs|mutatingwebhookconfigurations|validatingwebhookconfigurations" and subresource="" and verb=~"create|update|patch" and code=~"2.."
+            | user!~"system:(apiserver|kube-controller-manager|kube-scheduler|node:.+|serviceaccount:(flux-system|kube-system|system|system-controllers|volsync-system|openebs|cert-manager|external-secrets|observability|database):.+)"
+            | user!="admin" or (src!=ip("${OPS_CIDR}") and src!=ip("${MGMT_CIDR}"))
+          [5m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.user }} from {{ $labels.src }} wrote {{ $labels.resource }} {{ $labels.namespace }}/{{ $labels.name }} outside Flux and operators"
+      - alert: KubeSecretRead
+        expr: |
+          sum by (user, src, namespace, name) (count_over_time({job="audit"}
+            | json user="user.username", src="sourceIPs[0]", resource="objectRef.resource", subresource="objectRef.subresource", namespace="objectRef.namespace", name="objectRef.name", verb="verb", code="responseStatus.code"
+            | resource="secrets" and subresource="" and verb=~"get|list" and code=~"2.."
+            | user!~"system:(apiserver|kube-controller-manager|kube-scheduler|node:.+|serviceaccount:(flux-system|kube-system|system|system-controllers|volsync-system|openebs|cert-manager|external-secrets|observability|database):.+|serviceaccount:networking:traefik.*)"
+            | user!="admin" or (src!=ip("${OPS_CIDR}") and src!=ip("${MGMT_CIDR}"))
+          [5m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.user }} from {{ $labels.src }} read secret {{ $labels.namespace }}/{{ $labels.name }}"

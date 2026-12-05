@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cilium
+spec:
+  groups:
+    - name: cilium.rules
+      rules:
+        - alert: CiliumPolicyDenied
+          annotations:
+            summary: "{{ $labels.source }} denied to {{ $labels.destination }} ({{ $labels.protocol }})"
+          expr: |
+            sum by (source, destination, protocol) (
+              increase(hubble_drop_total{reason=~"POLICY_DENIED|POLICY_DENY", source=~".+/.+"}[10m])
+            ) > 0
+          labels:
+            severity: warning
+        - alert: HubbleMetricsMissing
+          annotations:
+            summary: "No Hubble drop metrics from {{ $labels.instance }}; policy-deny alerting is blind there"
+          expr: |
+            up{job="hubble-metrics"} == 0
+          for: 15m
+          labels:
+            severity: warning

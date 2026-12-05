@@ -42,7 +42,19 @@ endpointRoutes:
 envoy:
   enabled: false
 hubble:
-  enabled: false
+  enabled: true
+  listenAddress: ""
+  tls:
+    enabled: false
+  relay:
+    enabled: false
+  ui:
+    enabled: false
+  metrics:
+    enabled:
+      - drop:sourceContext=workload|reserved-identity;destinationContext=workload|reserved-identity
+    serviceMonitor:
+      enabled: true
 ipam:
   mode: kubernetes
 ipv4NativeRoutingCIDR: 10.244.0.0/16
