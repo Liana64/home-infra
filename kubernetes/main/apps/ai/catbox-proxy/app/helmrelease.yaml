@@ -26,23 +26,20 @@ spec:
           reloader.stakater.com/auto: "true"
         containers:
           app:
-            # renovate: datasource=docker depName=docker.io/library/node
+            # renovate: datasource=docker depName=ghcr.io/liana64/catbox-proxy
             image:
-              repository: docker.io/library/node
-              tag: 22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+              repository: ghcr.io/liana64/catbox-proxy
+              tag: 0.1.0
             command: ["/landlock/landrun"]
             args:
               - --best-effort
               - --log-level=info
               - --ignore-missing
-              - --rox=/usr,/lib
-              - --ro=/app,/certs,/etc,/proc,/sys/fs/cgroup,/dev/urandom,/dev/random
-              - --rw=/dev/null
+              - --rox=/app
+              - --ro=/certs,/proc,/sys/fs/cgroup
               - --bind-tcp=8080
               - --connect-tcp=443
               - --connect-tcp=${CATBOX_AI_PORT}
-              - --env=PATH
-              - --env=TZ
               - --env=PORT
               - --env=CATBOX_HOST
               - --env=CATBOX_PORT
@@ -52,18 +49,16 @@ spec:
               - --env=CATBOX_WOL_SECRET
               - --env=CATBOX_WOL_UUID
               - --env=MODELS
-              - --env=WAKE_TIMEOUT_MS
+              - --env=WAKE_TIMEOUT
               - --
-              - /usr/local/bin/node
-              - /app/proxy.mjs
+              - /app/catbox-proxy
             env:
-              TZ: "${TIMEZONE}"
               PORT: "8080"
               CATBOX_HOST: "${CATBOX_HOST}"
               CATBOX_PORT: "${CATBOX_AI_PORT}"
               OPNSENSE_HOST: "${OPNSENSE_HOST}"
               MODELS: "gemma-4-26b-a4b"
-              WAKE_TIMEOUT_MS: "35000"
+              WAKE_TIMEOUT: "35s"
             envFrom:
               - secretRef:
                   name: catbox-proxy-secret
@@ -86,7 +81,7 @@ spec:
             resources:
               requests:
                 cpu: 10m
-                memory: 32Mi
+                memory: 16Mi
               limits:
                 memory: 128Mi
     service:
@@ -96,13 +91,6 @@ spec:
           http:
             port: 8080
     persistence:
-      script:
-        type: configMap
-        name: catbox-proxy-script
-        globalMounts:
-          - path: /app/proxy.mjs
-            subPath: proxy.mjs
-            readOnly: true
       certs:
         type: configMap
         name: catbox-proxy-certs
