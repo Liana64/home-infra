@@ -52,6 +52,7 @@ spec:
               - /app/backend/start.sh
             env:
               HOME: /tmp
+              TMPDIR: /tmp
               XDG_CACHE_HOME: /tmp
               WEBUI_URL: "https://models.${PERSONAL_DOMAIN}"
               ENABLE_SIGNUP: "true"
