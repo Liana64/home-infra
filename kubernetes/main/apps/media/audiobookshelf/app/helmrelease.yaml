@@ -120,7 +120,7 @@ spec:
         existingClaim: media
         globalMounts:
           - { path: /podcasts, subPath: Podcasts }
-          - { path: /audiobooks, subPath: Audiobooks }
+          - { path: /audiobooks, subPath: Audiobooks, readOnly: true }
       tmp:
         type: emptyDir
         globalMounts:
