@@ -74,6 +74,13 @@ groups:
           severity: warning
         annotations:
           summary: "{{ $value }} failed Forgejo logins in 10m"
+      - alert: OpnsenseLoginFailures
+        expr: |
+          sum by (host) (count_over_time({sender="opnsense"} |~ `authentication error|Failed (password|publickey|keyboard-interactive)|Invalid user` [10m])) > 3
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} failed OPNsense logins on {{ $labels.host }} in 10m"
   - name: audit
     rules:
       - alert: KubePodExec

@@ -95,17 +95,29 @@ loki.relabel "syslog" {
 		replacement  = "unknown"
 	}
 
-	// Allowlist: one rule per device, e.g.
-	//   rule {
-	//     source_labels = ["__syslog_connection_ip_address"]
-	//     regex         = "172\\.16\\.99\\.1"
-	//     target_label  = "sender"
-	//     replacement   = "router"
-	//   }
+	rule {
+		source_labels = ["__syslog_connection_ip_address"]
+		regex         = "172\\.16\\.4\\.[23]"
+		target_label  = "sender"
+		replacement   = "opnsense"
+	}
 
 	rule {
 		source_labels = ["sender"]
 		regex         = "unknown"
+		action        = "drop"
+	}
+
+	rule {
+		source_labels = ["sender", "syslog_app"]
+		regex         = "opnsense;(audit|sshd|sshd-session|login)"
+		target_label  = "__tmp_keep"
+		replacement   = "1"
+	}
+
+	rule {
+		source_labels = ["sender", "__tmp_keep"]
+		regex         = "opnsense;"
 		action        = "drop"
 	}
 }
