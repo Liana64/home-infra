@@ -37,7 +37,7 @@ spec:
               - --ignore-missing
               - --rox=/app
               - --ro=/certs,/proc,/sys/fs/cgroup
-              - --bind-tcp=8080
+              - --bind-tcp=8080,9090
               - --connect-tcp=${CATBOX_AI_PORT}
               - --connect-udp=9
               - --env=CATBOX_MAC
