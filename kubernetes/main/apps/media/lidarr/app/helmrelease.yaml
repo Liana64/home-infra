@@ -19,14 +19,12 @@ spec:
 
         pod:
           securityContext:
-            runAsUser: 1000
-            runAsGroup: 1000
+            runAsUser: 2000
+            runAsGroup: 2000
             runAsNonRoot: true
             seccompProfile: { type: RuntimeDefault }
+            fsGroup: 2000
             fsGroupChangePolicy: "OnRootMismatch"
-            # 2000 = m1 media share gid (tank/cluster/media 2775 root 2000:2000)
-            supplementalGroups:
-              - 2000
 
         containers:
           app:

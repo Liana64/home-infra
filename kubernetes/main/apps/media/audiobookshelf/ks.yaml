@@ -26,3 +26,5 @@ spec:
   postBuild:
     substitute:
       APP: *app
+      VOLSYNC_UID: "2000"
+      VOLSYNC_GID: "2000"
