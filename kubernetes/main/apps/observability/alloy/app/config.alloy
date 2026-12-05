@@ -110,7 +110,7 @@ loki.relabel "syslog" {
 
 	rule {
 		source_labels = ["sender", "syslog_app"]
-		regex         = "opnsense;(audit|sshd|sshd-session|login)"
+		regex         = "opnsense;(audit|sshd|sshd-session|login|suricata)"
 		target_label  = "__tmp_keep"
 		replacement   = "1"
 	}
