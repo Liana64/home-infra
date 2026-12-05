@@ -6,7 +6,7 @@ resources:
   - ./namespace.yaml
   - ./networkpolicy.yaml
   - ./traefik/ks.yaml
-  - ./netshoot/ks.yaml
+  # - ./netshoot/ks.yaml
   - ./cloudflare-ddns/ks.yaml
   - ./smtp-relay/ks.yaml
   - ./socks/ks.yaml
