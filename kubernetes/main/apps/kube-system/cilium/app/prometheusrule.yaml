@@ -10,10 +10,10 @@ spec:
       rules:
         - alert: CiliumPolicyDenied
           annotations:
-            summary: "{{ $labels.source }} denied to {{ $labels.destination }} ({{ $labels.protocol }})"
+            summary: "{{ $labels.source_namespace }}/{{ $labels.source_workload }} denied to {{ $labels.destination_namespace }}/{{ $labels.destination_workload }} ({{ $labels.protocol }})"
           expr: |
-            sum by (source, destination, protocol) (
-              increase(hubble_drop_total{reason=~"POLICY_DENIED|POLICY_DENY", source=~".+/.+"}[10m])
+            sum by (source_namespace, source_workload, destination_namespace, destination_workload, protocol) (
+              increase(hubble_drop_total{reason=~"POLICY_DENIED|POLICY_DENY", source_workload!=""}[10m])
             ) > 0
           labels:
             severity: warning

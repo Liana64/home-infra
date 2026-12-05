@@ -25,38 +25,6 @@ spec:
     - kind: ConfigMap
       name: cilium-helm-values
   values:
-    hubble:
-      enabled: true
-      metrics:
-        enabled:
-          - dns:labelsContext=source_namespace,destination_namespace
-          - drop:labelsContext=source_namespace,destination_namespace
-          - tcp
-          - flow
-          - port-distribution
-          - icmp
-          - http
-        serviceMonitor:
-          enabled: true
-        dashboards:
-          enabled: true
-          annotations:
-            grafana_folder: Network
-      relay:
-        enabled: true
-        rollOutPods: true
-        prometheus:
-          serviceMonitor:
-            enabled: true
-      ui:
-        enabled: false
-        #rollOutPods: true
-        #ingress:
-        #  enabled: true
-        #  className: traefik
-        #  annotations:
-        #    cert-manager.io/cluster-issuer: "letsencrypt-production"
-        #  hosts: ["hubble.${LAB_DOMAIN}"]
     operator:
       prometheus:
         enabled: true

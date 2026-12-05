@@ -43,18 +43,29 @@ envoy:
   enabled: false
 hubble:
   enabled: true
-  listenAddress: ""
-  tls:
-    enabled: false
   relay:
-    enabled: false
+    enabled: true
+    rollOutPods: true
+    prometheus:
+      serviceMonitor:
+        enabled: true
   ui:
     enabled: false
   metrics:
     enabled:
-      - drop:sourceContext=workload|reserved-identity;destinationContext=workload|reserved-identity
+      - dns:labelsContext=source_namespace,destination_namespace
+      - drop:labelsContext=source_namespace,source_workload,destination_namespace,destination_workload
+      - tcp
+      - flow
+      - port-distribution
+      - icmp
+      - http
     serviceMonitor:
       enabled: true
+    dashboards:
+      enabled: true
+      annotations:
+        grafana_folder: Network
 ipam:
   mode: kubernetes
 ipv4NativeRoutingCIDR: 10.244.0.0/16
