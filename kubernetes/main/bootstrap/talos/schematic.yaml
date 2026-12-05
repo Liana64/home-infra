@@ -12,4 +12,5 @@ customization:
   systemExtensions:
     officialExtensions:
       - siderolabs/drbd
+      - siderolabs/gvisor
       - siderolabs/qemu-guest-agent
