@@ -29,7 +29,7 @@ spec:
             # renovate: datasource=docker depName=ghcr.io/liana64/catbox-proxy
             image:
               repository: ghcr.io/liana64/catbox-proxy
-              tag: 0.1.0
+              tag: 0.1.0@sha256:576e8e9705ffeb8063e66a4c1505a04e3766a438cfb3fa0ff774e882c6903478
             command: ["/landlock/landrun"]
             args:
               - --best-effort
