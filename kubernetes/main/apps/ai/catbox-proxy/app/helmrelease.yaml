@@ -29,7 +29,7 @@ spec:
             # renovate: datasource=docker depName=ghcr.io/liana64/catbox-proxy
             image:
               repository: ghcr.io/liana64/catbox-proxy
-              tag: 0.2.0@sha256:416c72dc02b89241f0bca50517dedcbfa3cb9df79b473ad9800b1a6e60439ce2
+              tag: 0.4.0@sha256:0c9ba4ae745ffe4e281c517d34fbdf0cd0d571a6516d56a9d561447f231d8d5b
             command: ["/landlock/landrun"]
             args:
               - --best-effort
@@ -38,16 +38,13 @@ spec:
               - --rox=/app
               - --ro=/certs,/proc,/sys/fs/cgroup
               - --bind-tcp=8080
-              - --connect-tcp=443
               - --connect-tcp=${CATBOX_AI_PORT}
+              - --connect-udp=9
+              - --env=CATBOX_MAC
               - --env=PORT
               - --env=CATBOX_HOST
               - --env=CATBOX_PORT
               - --env=CATBOX_LLM_API_KEY
-              - --env=OPNSENSE_HOST
-              - --env=CATBOX_WOL_KEY
-              - --env=CATBOX_WOL_SECRET
-              - --env=CATBOX_WOL_UUID
               - --env=MODELS
               - --env=WAKE_TIMEOUT
               - --
@@ -56,7 +53,7 @@ spec:
               PORT: "8080"
               CATBOX_HOST: "${CATBOX_HOST}"
               CATBOX_PORT: "${CATBOX_AI_PORT}"
-              OPNSENSE_HOST: "${OPNSENSE_HOST}"
+              CATBOX_MAC: "${CATBOX_MAC}"
               MODELS: "gemma-4-26b-a4b"
               WAKE_TIMEOUT: "35s"
             envFrom:

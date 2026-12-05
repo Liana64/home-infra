@@ -25,9 +25,5 @@ spec:
         - ports:
             - port: ${quote}${CATBOX_AI_PORT}${quote}
               protocol: TCP
-    - toCIDR:
-        - ${OPNSENSE_HOST}/32
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: TCP
+            - port: "9"
+              protocol: UDP
