@@ -1,0 +1,627 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/yannh/kubernetes-json-schema/master/v1.26.1-standalone-strict/configmap-v1.json
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catbox-inference-dashboard
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: Services
+data:
+  catbox-inference.json: |
+    {
+      "annotations": {"list": []},
+      "editable": false,
+      "graphTooltip": 1,
+      "panels": [
+        {
+          "type": "stat",
+          "title": "catbox",
+          "description": "SLEEP in S3 is normal when idle; AWAKE = host up; ACTIVE = llama-swap running (exits after 5m idle)",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
+          "fieldConfig": {
+            "defaults": {
+              "color": {"mode": "thresholds"},
+              "mappings": [
+                {"type": "value", "options": {
+                  "0": {"text": "SLEEP", "color": "#8a8984"},
+                  "1": {"text": "AWAKE", "color": "#3987e5"},
+                  "2": {"text": "ACTIVE", "color": "green"}
+                }}
+              ],
+              "thresholds": {"mode": "absolute", "steps": [{"color": "#8a8984", "value": null}]}
+            },
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "none"},
+          "targets": [
+            {"expr": "(max(up{host=\"catbox\",instance=~\".+:9100\"}) or vector(0)) * (1 + (max(node_systemd_unit_state{host=\"catbox\",name=\"llama-swap.service\",state=\"active\"}) or vector(0)))", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "catbox-proxy",
+          "description": "In-cluster TLS and Wake-on-LAN gateway pod in ai namespace",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
+          "fieldConfig": {
+            "defaults": {
+              "color": {"mode": "thresholds"},
+              "mappings": [
+                {"type": "value", "options": {
+                  "0": {"text": "DOWN", "color": "red"},
+                  "1": {"text": "UP", "color": "green"}
+                }}
+              ],
+              "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}]}
+            },
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "none"},
+          "targets": [
+            {"expr": "up{namespace=\"ai\",job=\"catbox-proxy\"}", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Decode speed",
+          "description": "Generation speed of the most recent completed request (RX 7900 XT ~90-120 tok/s)",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
+          "fieldConfig": {
+            "defaults": {"unit": "suffix: tok/s", "decimals": 1, "noValue": "—", "color": {"mode": "fixed", "fixedColor": "text"}},
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "none"},
+          "targets": [
+            {"expr": "max(catbox_proxy_last_tokens_per_second{type=\"completion\"})", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Last request",
+          "description": "Time since the most recent inference request",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
+          "fieldConfig": {
+            "defaults": {"unit": "s", "noValue": "—", "color": {"mode": "fixed", "fixedColor": "text"}},
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "none"},
+          "targets": [
+            {"expr": "time() - max(catbox_proxy_last_request_timestamp_seconds)", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Requests",
+          "description": "Total inference requests in range (all outcomes)",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 3, "w": 6, "x": 0, "y": 4},
+          "fieldConfig": {
+            "defaults": {"unit": "short", "decimals": 0, "noValue": "0", "color": {"mode": "fixed", "fixedColor": "text"}},
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "none"},
+          "targets": [
+            {"expr": "sum(increase(catbox_proxy_requests_total[$__range]))", "instant": true, "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Tokens generated",
+          "description": "Completion tokens returned by llama-server in range",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 3, "w": 6, "x": 6, "y": 4},
+          "fieldConfig": {
+            "defaults": {"unit": "short", "decimals": 0, "noValue": "0", "color": {"mode": "fixed", "fixedColor": "text"}},
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "none"},
+          "targets": [
+            {"expr": "sum(increase(catbox_proxy_tokens_total{type=\"completion\"}[$__range]))", "instant": true, "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "WoL wakes",
+          "description": "Wake-on-LAN magic packets sent in range",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 3, "w": 6, "x": 12, "y": 4},
+          "fieldConfig": {
+            "defaults": {"unit": "short", "decimals": 0, "noValue": "0", "color": {"mode": "fixed", "fixedColor": "text"}},
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "none"},
+          "targets": [
+            {"expr": "sum(increase(catbox_proxy_wol_total{result=\"ok\"}[$__range]))", "instant": true, "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Busy / preempted",
+          "description": "Requests blocked or killed due to TV, Sunshine, or active gaming",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 3, "w": 6, "x": 18, "y": 4},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "noValue": "0",
+              "color": {"mode": "thresholds"},
+              "thresholds": {"mode": "absolute", "steps": [
+                {"color": "green", "value": null},
+                {"color": "orange", "value": 1}
+              ]}
+            },
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "graphMode": "none"},
+          "targets": [
+            {"expr": "sum(increase(catbox_proxy_requests_total{outcome=~\"busy|preempted\"}[$__range]))", "instant": true, "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Requests by outcome",
+          "description": "Inference requests grouped by proxy outcome",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "interval": "5m",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 7},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0,
+              "decimals": 0,
+              "custom": {"drawStyle": "bars", "fillOpacity": 80, "stacking": {"mode": "normal", "group": "A"}}
+            },
+            "overrides": [
+              {"matcher": {"id": "byName", "options": "ok"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#199e70"}}]},
+              {"matcher": {"id": "byName", "options": "busy"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#c98500"}}]},
+              {"matcher": {"id": "byName", "options": "preempted"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#d95926"}}]},
+              {"matcher": {"id": "byName", "options": "wake_timeout"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}]},
+              {"matcher": {"id": "byName", "options": "upstream_5xx"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#d55181"}}]},
+              {"matcher": {"id": "byName", "options": "error"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}]},
+              {"matcher": {"id": "byName", "options": "upstream_4xx"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#9085e9"}}]},
+              {"matcher": {"id": "byName", "options": "client_abort"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#8a8984"}}]}
+            ]
+          },
+          "options": {
+            "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+            "tooltip": {"mode": "multi", "sort": "desc"}
+          },
+          "targets": [
+            {"expr": "sum by (outcome) (increase(catbox_proxy_requests_total[$__interval])) > 0", "legendFormat": "{{outcome}}", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Token throughput",
+          "description": "Weighted decode (left axis) and prompt-eval (right axis) speed from llama-server timings",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "interval": "5m",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 7},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "suffix: tok/s",
+              "decimals": 1,
+              "min": 0,
+              "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "showPoints": "always", "pointSize": 4, "spanNulls": false}
+            },
+            "overrides": [
+              {"matcher": {"id": "byName", "options": "decode"}, "properties": [
+                {"id": "color", "value": {"mode": "fixed", "fixedColor": "#199e70"}},
+                {"id": "custom.axisLabel", "value": "decode"}
+              ]},
+              {"matcher": {"id": "byName", "options": "prompt"}, "properties": [
+                {"id": "color", "value": {"mode": "fixed", "fixedColor": "#3987e5"}},
+                {"id": "custom.axisPlacement", "value": "right"},
+                {"id": "custom.axisLabel", "value": "prompt"},
+                {"id": "custom.fillOpacity", "value": 0}
+              ]}
+            ]
+          },
+          "options": {
+            "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "mean", "max"], "showLegend": true},
+            "tooltip": {"mode": "multi", "sort": "desc"}
+          },
+          "targets": [
+            {"expr": "sum(rate(catbox_proxy_tokens_total{type=\"completion\"}[$__rate_interval])) / (sum(rate(catbox_proxy_token_duration_seconds_total{type=\"completion\"}[$__rate_interval])) > 0)", "legendFormat": "decode", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "sum(rate(catbox_proxy_tokens_total{type=\"prompt\"}[$__rate_interval])) / (sum(rate(catbox_proxy_token_duration_seconds_total{type=\"prompt\"}[$__rate_interval])) > 0)", "legendFormat": "prompt", "refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Inference latency",
+          "description": "Upstream total duration and time-to-first-token (includes cold model load into VRAM)",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "interval": "5m",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 15},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "min": 0,
+              "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "always", "pointSize": 4, "spanNulls": false}
+            },
+            "overrides": [
+              {"matcher": {"id": "byName", "options": "total p95"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#3987e5"}}]},
+              {"matcher": {"id": "byName", "options": "total p50"}, "properties": [
+                {"id": "color", "value": {"mode": "fixed", "fixedColor": "#3987e5"}},
+                {"id": "custom.lineWidth", "value": 1},
+                {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [6, 6]}}
+              ]},
+              {"matcher": {"id": "byName", "options": "TTFT p95"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#199e70"}}]},
+              {"matcher": {"id": "byName", "options": "TTFT p50"}, "properties": [
+                {"id": "color", "value": {"mode": "fixed", "fixedColor": "#199e70"}},
+                {"id": "custom.lineWidth", "value": 1},
+                {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [6, 6]}}
+              ]}
+            ]
+          },
+          "options": {
+            "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"], "showLegend": true},
+            "tooltip": {"mode": "multi", "sort": "desc"}
+          },
+          "targets": [
+            {"expr": "histogram_quantile(0.95, sum by (le) (rate(catbox_proxy_request_duration_seconds_bucket[$__rate_interval])))", "legendFormat": "total p95", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "histogram_quantile(0.50, sum by (le) (rate(catbox_proxy_request_duration_seconds_bucket[$__rate_interval])))", "legendFormat": "total p50", "refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "histogram_quantile(0.95, sum by (le) (rate(catbox_proxy_ttfb_seconds_bucket[$__rate_interval])))", "legendFormat": "TTFT p95", "refId": "C", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "histogram_quantile(0.50, sum by (le) (rate(catbox_proxy_ttfb_seconds_bucket[$__rate_interval])))", "legendFormat": "TTFT p50", "refId": "D", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Wake duration",
+          "description": "Seconds from WoL packet to catbox /health ready; dashed red line marks the 35s WAKE_TIMEOUT",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "interval": "5m",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 15},
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "min": 0,
+              "softMax": 40,
+              "thresholds": {"mode": "absolute", "steps": [
+                {"color": "transparent", "value": null},
+                {"color": "red", "value": 35}
+              ]},
+              "custom": {
+                "drawStyle": "line",
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "showPoints": "always",
+                "pointSize": 5,
+                "spanNulls": false,
+                "thresholdsStyle": {"mode": "dashed"}
+              }
+            },
+            "overrides": [
+              {"matcher": {"id": "byName", "options": "avg"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#199e70"}}]},
+              {"matcher": {"id": "byName", "options": "p95"}, "properties": [
+                {"id": "color", "value": {"mode": "fixed", "fixedColor": "#3987e5"}},
+                {"id": "custom.lineWidth", "value": 1},
+                {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [6, 6]}}
+              ]}
+            ]
+          },
+          "options": {
+            "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"], "showLegend": true},
+            "tooltip": {"mode": "multi", "sort": "desc"}
+          },
+          "targets": [
+            {"expr": "rate(catbox_proxy_wake_duration_seconds_sum[$__rate_interval]) / (rate(catbox_proxy_wake_duration_seconds_count[$__rate_interval]) > 0)", "legendFormat": "avg", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "histogram_quantile(0.95, sum by (le) (rate(catbox_proxy_wake_duration_seconds_bucket[$__rate_interval])))", "legendFormat": "p95", "refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "state-timeline",
+          "title": "Power & inference state",
+          "description": "Active windows for catbox power and socket-activated llama-* units; blank space = asleep or idle",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 5, "w": 24, "x": 0, "y": 23},
+          "fieldConfig": {
+            "defaults": {
+              "color": {"mode": "thresholds"},
+              "mappings": [
+                {"type": "value", "options": {
+                  "0": {"text": "off", "color": "transparent"},
+                  "1": {"text": "on", "color": "#199e70"}
+                }}
+              ],
+              "thresholds": {"mode": "absolute", "steps": [{"color": "transparent", "value": null}]},
+              "custom": {"fillOpacity": 85, "lineWidth": 0, "insertNulls": 120000, "spanNulls": false}
+            },
+            "overrides": [
+              {"matcher": {"id": "byName", "options": "catbox"}, "properties": [
+                {"id": "mappings", "value": [
+                  {"type": "value", "options": {
+                    "0": {"text": "sleep", "color": "transparent"},
+                    "1": {"text": "awake", "color": "#3987e5"}
+                  }}
+                ]}
+              ]},
+              {"matcher": {"id": "byName", "options": "llama-swap-proxy"}, "properties": [
+                {"id": "mappings", "value": [
+                  {"type": "value", "options": {
+                    "0": {"text": "idle", "color": "transparent"},
+                    "1": {"text": "active", "color": "#9085e9"}
+                  }}
+                ]}
+              ]},
+              {"matcher": {"id": "byName", "options": "llama-watchdog"}, "properties": [
+                {"id": "mappings", "value": [
+                  {"type": "value", "options": {
+                    "0": {"text": "off", "color": "transparent"},
+                    "1": {"text": "watching", "color": "#c3c2b7"}
+                  }}
+                ]}
+              ]},
+              {"matcher": {"id": "byName", "options": "llama-model-sync"}, "properties": [
+                {"id": "mappings", "value": [
+                  {"type": "value", "options": {
+                    "0": {"text": "idle", "color": "transparent"},
+                    "1": {"text": "syncing", "color": "#d95926"}
+                  }}
+                ]}
+              ]}
+            ]
+          },
+          "options": {
+            "mergeValues": true,
+            "showValue": "never",
+            "rowHeight": 0.75,
+            "legend": {"displayMode": "list", "placement": "bottom", "showLegend": false},
+            "tooltip": {"mode": "single"}
+          },
+          "targets": [
+            {"expr": "up{host=\"catbox\",instance=~\".+:9100\"}", "legendFormat": "catbox", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "node_systemd_unit_state{host=\"catbox\",name=\"llama-swap.service\",state=\"active\"}", "legendFormat": "llama-swap", "refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "node_systemd_unit_state{host=\"catbox\",name=\"llama-swap-proxy.service\",state=\"active\"}", "legendFormat": "llama-swap-proxy", "refId": "C", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "node_systemd_unit_state{host=\"catbox\",name=\"llama-watchdog.service\",state=\"active\"}", "legendFormat": "llama-watchdog", "refId": "D", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+            {"expr": "node_systemd_unit_state{host=\"catbox\",name=\"llama-model-sync.service\",state=\"activating\"}", "legendFormat": "llama-model-sync", "refId": "E", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+          ]
+        },
+        {
+          "type": "row",
+          "title": "Host & GPU (catbox)",
+          "collapsed": true,
+          "gridPos": {"h": 1, "w": 24, "x": 0, "y": 28},
+          "panels": [
+            {
+              "type": "timeseries",
+              "title": "GPU & CPU temperatures",
+              "description": "RX 7900 XT (amdgpu) and Ryzen 7 9800X3D (k10temp) hwmon sensors while awake",
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "gridPos": {"h": 8, "w": 12, "x": 0, "y": 29},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "celsius",
+                  "softMin": 20,
+                  "softMax": 95,
+                  "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 0, "showPoints": "never", "spanNulls": false}
+                },
+                "overrides": [
+                  {"matcher": {"id": "byName", "options": "amdgpu · junction"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#d95926"}}]},
+                  {"matcher": {"id": "byName", "options": "amdgpu · edge"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#c98500"}}]},
+                  {"matcher": {"id": "byName", "options": "amdgpu · mem"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#9085e9"}}]},
+                  {"matcher": {"id": "byName", "options": "k10temp · Tctl"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#3987e5"}}]}
+                ]
+              },
+              "options": {
+                "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"], "showLegend": true},
+                "tooltip": {"mode": "multi", "sort": "desc"}
+              },
+              "targets": [
+                {"expr": "(node_hwmon_temp_celsius{host=\"catbox\"} * on (instance, chip) group_left(chip_name) node_hwmon_chip_names{host=\"catbox\",chip_name=~\"amdgpu|k10temp\"}) * on (instance, chip, sensor) group_left(label) node_hwmon_sensor_label{host=\"catbox\"}", "legendFormat": "{{chip_name}} · {{label}}", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+              ]
+            },
+            {
+              "type": "timeseries",
+              "title": "GPU power & fan",
+              "description": "RX 7900 XT board power (~300 W TDP) and fan speed",
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "gridPos": {"h": 8, "w": 12, "x": 12, "y": 29},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "watt",
+                  "min": 0,
+                  "softMax": 300,
+                  "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 15, "showPoints": "never", "spanNulls": false}
+                },
+                "overrides": [
+                  {"matcher": {"id": "byName", "options": "GPU PPT"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#3987e5"}}]},
+                  {"matcher": {"id": "byName", "options": "GPU fan"}, "properties": [
+                    {"id": "unit", "value": "rotrpm"},
+                    {"id": "custom.axisPlacement", "value": "right"},
+                    {"id": "custom.lineWidth", "value": 1},
+                    {"id": "custom.fillOpacity", "value": 0},
+                    {"id": "color", "value": {"mode": "fixed", "fixedColor": "#c3c2b7"}}
+                  ]}
+                ]
+              },
+              "options": {
+                "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"], "showLegend": true},
+                "tooltip": {"mode": "multi", "sort": "desc"}
+              },
+              "targets": [
+                {"expr": "(node_hwmon_power_average_watt{host=\"catbox\"} or node_hwmon_power_watt{host=\"catbox\"}) * on (instance, chip) group_left(chip_name) node_hwmon_chip_names{host=\"catbox\",chip_name=\"amdgpu\"}", "legendFormat": "GPU PPT", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+                {"expr": "node_hwmon_fan_rpm{host=\"catbox\"} * on (instance, chip) group_left(chip_name) node_hwmon_chip_names{host=\"catbox\",chip_name=\"amdgpu\"}", "legendFormat": "GPU fan", "refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+              ]
+            },
+            {
+              "type": "timeseries",
+              "title": "Host CPU & memory",
+              "description": "32 GiB DDR5 host RAM (llama-swap MemoryMax 24 GiB) and CPU utilization",
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "gridPos": {"h": 8, "w": 12, "x": 0, "y": 37},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "min": 0,
+                  "max": 1,
+                  "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": false}
+                },
+                "overrides": [
+                  {"matcher": {"id": "byName", "options": "RAM"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#3987e5"}}]},
+                  {"matcher": {"id": "byName", "options": "CPU"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#199e70"}}]}
+                ]
+              },
+              "options": {
+                "legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"], "showLegend": true},
+                "tooltip": {"mode": "multi", "sort": "desc"}
+              },
+              "targets": [
+                {"expr": "1 - (node_memory_MemAvailable_bytes{host=\"catbox\"} / node_memory_MemTotal_bytes{host=\"catbox\"})", "legendFormat": "RAM", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+                {"expr": "1 - avg(rate(node_cpu_seconds_total{host=\"catbox\",mode=\"idle\"}[$__rate_interval]))", "legendFormat": "CPU", "refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+              ]
+            },
+            {
+              "type": "timeseries",
+              "title": "Network (enp7s0)",
+              "description": "2.5 GbE NIC traffic (model sync from m1 S3 and inference streams)",
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "gridPos": {"h": 8, "w": 12, "x": 12, "y": 37},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "Bps",
+                  "min": 0,
+                  "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never", "spanNulls": false}
+                },
+                "overrides": [
+                  {"matcher": {"id": "byName", "options": "rx"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#3987e5"}}]},
+                  {"matcher": {"id": "byName", "options": "tx"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#199e70"}}]}
+                ]
+              },
+              "options": {
+                "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+                "tooltip": {"mode": "multi", "sort": "desc"}
+              },
+              "targets": [
+                {"expr": "rate(node_network_receive_bytes_total{host=\"catbox\",device=\"enp7s0\"}[$__rate_interval])", "legendFormat": "rx", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+                {"expr": "rate(node_network_transmit_bytes_total{host=\"catbox\",device=\"enp7s0\"}[$__rate_interval])", "legendFormat": "tx", "refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+              ]
+            },
+            {
+              "type": "table",
+              "title": "Inference systemd units",
+              "description": "Current state of llama-* units on catbox (populated while awake)",
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "gridPos": {"h": 6, "w": 24, "x": 0, "y": 45},
+              "fieldConfig": {
+                "defaults": {"custom": {"align": "left"}},
+                "overrides": [
+                  {"matcher": {"id": "byName", "options": "State"}, "properties": [
+                    {"id": "custom.cellOptions", "value": {"type": "color-text"}},
+                    {"id": "mappings", "value": [
+                      {"type": "value", "options": {
+                        "active": {"color": "green"},
+                        "activating": {"color": "orange"},
+                        "failed": {"color": "red"},
+                        "inactive": {"color": "#8a8984"}
+                      }}
+                    ]}
+                  ]}
+                ]
+              },
+              "options": {"showHeader": true, "cellHeight": "sm", "sortBy": [{"displayName": "Unit", "desc": false}]},
+              "targets": [
+                {"expr": "node_systemd_unit_state{host=\"catbox\",name=~\"llama-.*\"} == 1", "format": "table", "instant": true, "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+              ],
+              "transformations": [
+                {"id": "filterFieldsByName", "options": {"include": {"names": ["name", "state"]}}},
+                {"id": "organize", "options": {
+                  "indexByName": {"name": 0, "state": 1},
+                  "renameByName": {"name": "Unit", "state": "State"}
+                }}
+              ]
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "title": "Proxy & Logs",
+          "collapsed": true,
+          "gridPos": {"h": 1, "w": 24, "x": 0, "y": 29},
+          "panels": [
+            {
+              "type": "table",
+              "title": "Models",
+              "description": "Per-model usage over the selected range",
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "gridPos": {"h": 7, "w": 12, "x": 0, "y": 30},
+              "fieldConfig": {
+                "defaults": {"custom": {"align": "left"}, "unit": "short", "decimals": 0},
+                "overrides": [
+                  {"matcher": {"id": "byName", "options": "Last decode"}, "properties": [{"id": "unit", "value": "suffix: tok/s"}, {"id": "decimals", "value": 1}]}
+                ]
+              },
+              "options": {"showHeader": true, "cellHeight": "sm", "sortBy": [{"displayName": "Requests", "desc": true}]},
+              "targets": [
+                {"expr": "sum by (model) (increase(catbox_proxy_requests_total{outcome=\"ok\"}[$__range]))", "format": "table", "instant": true, "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+                {"expr": "sum by (model) (increase(catbox_proxy_tokens_total{type=\"prompt\"}[$__range]))", "format": "table", "instant": true, "refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+                {"expr": "sum by (model) (increase(catbox_proxy_tokens_total{type=\"completion\"}[$__range]))", "format": "table", "instant": true, "refId": "C", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+                {"expr": "max by (model) (catbox_proxy_last_tokens_per_second{type=\"completion\"})", "format": "table", "instant": true, "refId": "D", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+              ],
+              "transformations": [
+                {"id": "joinByField", "options": {"byField": "model", "mode": "outer"}},
+                {"id": "filterFieldsByName", "options": {"include": {"names": ["model", "Value #A", "Value #B", "Value #C", "Value #D"]}}},
+                {"id": "organize", "options": {
+                  "indexByName": {"model": 0, "Value #A": 1, "Value #B": 2, "Value #C": 3, "Value #D": 4},
+                  "renameByName": {"model": "Model", "Value #A": "Requests", "Value #B": "Prompt tok", "Value #C": "Completion tok", "Value #D": "Last decode"}
+                }}
+              ]
+            },
+            {
+              "type": "timeseries",
+              "title": "catbox-proxy memory",
+              "datasource": {"type": "prometheus", "uid": "prometheus"},
+              "gridPos": {"h": 7, "w": 12, "x": 12, "y": 30},
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "bytes",
+                  "min": 0,
+                  "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 10, "showPoints": "never"}
+                },
+                "overrides": [
+                  {"matcher": {"id": "byName", "options": "working set"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#3987e5"}}]},
+                  {"matcher": {"id": "byName", "options": "limit"}, "properties": [
+                    {"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}},
+                    {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [10, 10]}},
+                    {"id": "custom.fillOpacity", "value": 0}
+                  ]}
+                ]
+              },
+              "options": {
+                "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+                "tooltip": {"mode": "multi", "sort": "desc"}
+              },
+              "targets": [
+                {"expr": "sum(container_memory_working_set_bytes{namespace=\"ai\",pod=~\"catbox-proxy.*\",container=\"app\"})", "legendFormat": "working set", "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}},
+                {"expr": "sum(kube_pod_container_resource_limits{namespace=\"ai\",pod=~\"catbox-proxy.*\",container=\"app\",resource=\"memory\"})", "legendFormat": "limit", "refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}}
+              ]
+            },
+            {
+              "type": "logs",
+              "title": "catbox-proxy logs",
+              "datasource": {"type": "loki", "uid": "loki"},
+              "gridPos": {"h": 12, "w": 24, "x": 0, "y": 37},
+              "options": {"showTime": true, "wrapLogMessage": true, "sortOrder": "Descending", "enableLogDetails": true},
+              "targets": [
+                {"expr": "{namespace=\"ai\", app=\"catbox-proxy\"}", "refId": "A", "datasource": {"type": "loki", "uid": "loki"}}
+              ]
+            }
+          ]
+        }
+      ],
+      "refresh": "1m",
+      "schemaVersion": 39,
+      "tags": ["ai", "catbox", "inference", "llama-swap"],
+      "templating": {"list": []},
+      "time": {"from": "now-24h", "to": "now"},
+      "timezone": "browser",
+      "title": "Catbox Inference",
+      "uid": "catbox-inference",
+      "version": 1
+    }

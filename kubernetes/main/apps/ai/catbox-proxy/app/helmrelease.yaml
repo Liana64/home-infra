@@ -42,6 +42,7 @@ spec:
               - --connect-udp=9
               - --env=CATBOX_MAC
               - --env=PORT
+              - --env=METRICS_PORT
               - --env=CATBOX_HOST
               - --env=CATBOX_PORT
               - --env=CATBOX_LLM_API_KEY
@@ -51,6 +52,7 @@ spec:
               - /app/catbox-proxy
             env:
               PORT: "8080"
+              METRICS_PORT: "9090"
               CATBOX_HOST: "${CATBOX_HOST}"
               CATBOX_PORT: "${CATBOX_AI_PORT}"
               CATBOX_MAC: "${CATBOX_MAC}"
@@ -87,6 +89,17 @@ spec:
         ports:
           http:
             port: 8080
+          metrics:
+            port: 9090
+    serviceMonitor:
+      app:
+        serviceName: *app
+        endpoints:
+          - port: metrics
+            scheme: http
+            path: /metrics
+            interval: 1m
+            scrapeTimeout: 10s
     persistence:
       certs:
         type: configMap
