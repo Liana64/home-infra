@@ -80,6 +80,12 @@ spec:
             severity: warning
           annotations:
             summary: Alloy is dropping log entries before they reach Loki ({{ $labels.reason }})
+        - alert: AlloySyslogParseErrors
+          expr: sum(increase(loki_source_syslog_parsing_errors_total{namespace="observability"}[15m])) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: Alloy failed to parse {{ $value | humanize }} syslog messages in 15m, check sender transport and format
         - alert: VectorDown
           expr: absent(up{job="vector-metrics", namespace="observability"} == 1)
           for: 10m
