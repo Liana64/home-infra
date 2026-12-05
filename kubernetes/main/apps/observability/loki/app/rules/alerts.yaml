@@ -137,6 +137,7 @@ groups:
             | resource="secrets" and subresource="" and verb=~"get|list" and code=~"2.."
             | user!~"system:(apiserver|kube-controller-manager|kube-scheduler|node:.+|serviceaccount:(flux-system|kube-system|system|system-controllers|volsync-system|openebs|cert-manager|external-secrets|observability|database):.+|serviceaccount:networking:traefik.*)"
             | user!="admin" or (src!=ip("${OPS_CIDR}") and src!=ip("${MGMT_CIDR}"))
+            | user!="talos:admin" or src!=ip("${NODE_CIDR}")
           [5m])) > 0
         labels:
           severity: warning
