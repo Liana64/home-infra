@@ -11,8 +11,8 @@ spec:
   egress:
     - toFQDNs:
         - matchName: api.cloudflare.com
-        - matchName: api.ipify.org
-        - matchName: ifconfig.me
+        - matchName: www.cloudflare.com
+        - matchName: connectivity.cloudflareclient.com
       toPorts:
         - ports:
             - port: "443"

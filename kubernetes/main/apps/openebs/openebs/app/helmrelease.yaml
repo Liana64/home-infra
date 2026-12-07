@@ -36,6 +36,8 @@ spec:
         volumeSnapshots:
           enabled: false
     localpv-provisioner:
+      analytics:
+        enabled: false
       podSecurityContext:
         seccompProfile: { type: RuntimeDefault }
       localpv:
