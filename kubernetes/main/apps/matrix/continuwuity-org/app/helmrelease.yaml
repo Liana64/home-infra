@@ -19,10 +19,10 @@ spec:
           reloader.stakater.com/auto: "true"
         containers:
           app:
-            # renovate: datasource=docker depName=ghcr.io/liana64/continuwuity
+            # renovate: datasource=docker depName=forgejo.ellis.link/continuwuation/continuwuity
             image:
-              repository: ghcr.io/liana64/continuwuity
-              tag: 26.11.0@sha256:f07d3db057aa7888b3241d736e841b6b597dc351543ac1f89cce0e29957c3c65
+              repository: forgejo.ellis.link/continuwuation/continuwuity
+              tag: sha-e870c5c@sha256:69da0ec87439f94c8b2db23b6484a1eb975834c010089d381a3b2721173a467d
             env:
               TZ: "${TIMEZONE}"
               TOKIO_WORKER_THREADS: "2"
