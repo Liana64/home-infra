@@ -8,15 +8,15 @@ spec:
   groups:
     - name: cilium.rules
       rules:
-        - alert: CiliumPolicyDenied
-          annotations:
-            summary: "{{ $labels.source_namespace }}/{{ $labels.source_workload }} denied to {{ $labels.destination_namespace }}/{{ $labels.destination_workload }} ({{ $labels.protocol }})"
-          expr: |
-            sum by (source_namespace, source_workload, destination_namespace, destination_workload, protocol) (
-              increase(hubble_drop_total{reason=~"POLICY_DENIED|POLICY_DENY", source_workload!="", protocol!~"ICMP.*"}[10m])
-            ) > 0
-          labels:
-            severity: warning
+        # - alert: CiliumPolicyDenied
+        #   annotations:
+        #     summary: "{{ $labels.source_namespace }}/{{ $labels.source_workload }} denied to {{ $labels.destination_namespace }}/{{ $labels.destination_workload }} ({{ $labels.protocol }})"
+        #   expr: |
+        #     sum by (source_namespace, source_workload, destination_namespace, destination_workload, protocol) (
+        #       increase(hubble_drop_total{reason=~"POLICY_DENIED|POLICY_DENY", source_workload!="", protocol!~"ICMP.*"}[10m])
+        #     ) > 0
+        #   labels:
+        #     severity: warning
         - alert: HubbleMetricsMissing
           annotations:
             summary: "No Hubble drop metrics from {{ $labels.instance }}; policy-deny alerting is blind there"
