@@ -20,7 +20,7 @@ spec:
             # renovate: datasource=docker depName=ghcr.io/liana64/crowdsec
             image: &image
               repository: ghcr.io/liana64/crowdsec
-              tag: 1.8.2@sha256:78ebc91b6a198a6c667e6fafafe8cbddcf6de563bebd12893b40d38c6d52168e
+              tag: 1.8.3@sha256:0df22fd2a26e38d394475c6641403b3aee4fed2353736510a07406250c458999
             args: ["lapi"]
             env:
               TZ: "${TIMEZONE}"
