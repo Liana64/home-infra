@@ -21,7 +21,7 @@ spec:
             # renovate: datasource=docker depName=ghcr.io/liana64/ntfy
             image:
               repository: ghcr.io/liana64/ntfy
-              tag: 2.38.3@sha256:ec163db018c9867f757cea4a05d0fea5271f9dddec9d08b1826a01b791f5e235
+              tag: 2.38.4@sha256:01b2bdce45ad20d15e47cc2ae989c68ec1300c5241eee8cdac9bb623ee441a76
             env:
               TZ: "${TIMEZONE}"
               NTFY_BASE_URL: https://ntfy.${PERSONAL_DOMAIN}
