@@ -49,7 +49,35 @@ spec:
               protocol: TCP
     - toFQDNs:
         - matchName: api.weather.gov
+        - matchName: seclists.org
+        - matchName: www.cisa.gov
+        - matchName: lapi.transitchicago.com
       toPorts:
         - ports:
             - port: "443"
               protocol: TCP
+# ---
+# apiVersion: cilium.io/v2
+# kind: CiliumNetworkPolicy
+# metadata:
+#   name: digests-infra
+#   namespace: ai
+# spec:
+#   endpointSelector:
+#     matchLabels:
+#       app.kubernetes.io/name: digests
+#       app.kubernetes.io/controller: infra
+#   ingress:
+#     - fromEndpoints:
+#         - matchLabels:
+#             io.kubernetes.pod.namespace: labs
+#             app.kubernetes.io/name: forgejo
+#   egress:
+#     - toEndpoints:
+#         - matchLabels:
+#             io.kubernetes.pod.namespace: labs
+#             app.kubernetes.io/name: forgejo
+#       toPorts:
+#         - ports:
+#             - port: "3000"
+#               protocol: TCP

@@ -9,11 +9,18 @@ resources:
 configMapGenerator:
   - name: digests
     files:
+      - ./resources/cta.ts
       - ./resources/digest.ts
-      - ./resources/digests.json
       - ./resources/lib.ts
+      - ./resources/security.ts
       - ./resources/weather.ts
-      - ./resources/weather.json
+secretGenerator:
+  - name: digests-config
+    files:
+      - cta.json=./resources/cta.sops.json
+      - digests.json=./resources/digests.sops.json
+      - security.json=./resources/security.sops.json
+      - weather.json=./resources/weather.sops.json
 generatorOptions:
   disableNameSuffixHash: true
   annotations:

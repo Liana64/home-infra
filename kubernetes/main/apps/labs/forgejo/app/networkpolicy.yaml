@@ -25,6 +25,10 @@ spec:
             io.kubernetes.pod.namespace: observability
         - matchLabels:
             io.kubernetes.pod.namespace: renovate
+        # - matchLabels:
+        #     io.kubernetes.pod.namespace: ai
+        #     app.kubernetes.io/name: digests
+        #     app.kubernetes.io/controller: infra
       toPorts:
         - ports:
             - port: "3000"

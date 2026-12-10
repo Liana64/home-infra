@@ -24,13 +24,13 @@ tasks:
       - sops --decrypt --in-place {{.CLI_ARGS}}
 
   check:
-    desc: Verify all *.sops.yaml files are encrypted
+    desc: Verify all *.sops.yaml and *.sops.json files are encrypted
     cmds:
-      - find . \( -path ./.git -o -path ./kubernetes/templates \) -prune -o -name '*.sops.yaml' -not -name '.sops.yaml' -print0 | xargs -0 ./scripts/check-sops-encrypted.sh
+      - find . \( -path ./.git -o -path ./kubernetes/templates \) -prune -o \( -name '*.sops.yaml' -o -name '*.sops.json' \) -not -name '.sops.yaml' -print0 | xargs -0 ./scripts/check-sops-encrypted.sh
 
   list:
     desc: List all sops files
-    cmd: find . \( -path ./.git -o -path ./kubernetes/templates \) -prune -o -name '*.sops.yaml' -not -name '.sops.yaml' -print
+    cmd: find . \( -path ./.git -o -path ./kubernetes/templates \) -prune -o \( -name '*.sops.yaml' -o -name '*.sops.json' \) -not -name '.sops.yaml' -print
 
   encrypt-all:
     desc: Encrypt all Kubernetes SOPS secrets that are not already encrypted

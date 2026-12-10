@@ -1,7 +1,8 @@
 import config from "./digests.json" with { type: "json" };
-import { call, dry, env, esc, room } from "./lib.ts";
+import weather from "./weather.json" with { type: "json" };
+import { call, dry, env, esc, forecast, room } from "./lib.ts";
 
-type Section = { max: number; paths?: string[]; weekdays?: number[]; prompt?: string };
+type Section = { max: number; paths?: string[]; weekdays?: number[]; prompt?: string; forecast?: string };
 type Digest = {
   title: string;
   feedPatterns: string[];
@@ -11,15 +12,15 @@ type Digest = {
   sections: Record<string, Section>;
 };
 type Feed = { id: number; title: string; category: { title: string } };
-type Entry = { id: number; title: string; url: string; content: string; published_at: string };
-type Item = { ids: number[]; importance: "critical" | "major"; label: string; text: string };
+type Entry = { id: number; title: string; url: string; content: string; published_at: string; feed: { title: string } };
+type Item = { ids: number[]; importance: "critical" | "major"; update: boolean; label: string; text: string };
 type Memory = { digest: string; cursor: Record<string, number> };
 
 const MINIFLUX = "http://miniflux.home.svc.cluster.local/v1";
 const CATBOX = "http://catbox-proxy.ai.svc.cluster.local:8080/v1/chat/completions";
 
-const day = (offset: number) =>
-  new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const day = (offset: number, weekday?: "short") =>
+  new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-US", { weekday, month: "short", day: "numeric" });
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 async function run(name: string, d: Digest): Promise<void> {
@@ -34,9 +35,11 @@ async function run(name: string, d: Digest): Promise<void> {
   if (!feeds.length) throw new Error(`${name}: no feeds match ${d.feedPatterns}`);
 
   const after = Math.floor(Date.now() / 1000) - config.days * 86_400;
-  const pages = await Promise.all(feeds.map((f) =>
-    miniflux<{ entries: Entry[] }>(`/feeds/${f.id}/entries?published_after=${after}&limit=1000&order=published_at&direction=desc`)
-  ));
+  const pages = await Promise.all(
+    feeds.map((f) =>
+      miniflux<{ entries: Entry[] }>(`/feeds/${f.id}/entries?published_after=${after}&limit=1000&order=published_at&direction=desc`)
+    ),
+  );
   const all = pages.flatMap((p) => p.entries);
 
   const dow = new Date().getDay();
@@ -52,7 +55,7 @@ async function run(name: string, d: Digest): Promise<void> {
       const section = active.find(([, s]) => !s.paths || s.paths.includes(path))?.[0] ?? (p ? names[0] : "");
       return { ...e, priority: p, section };
     })
-    .filter((e) => e.section && e.id > (cursor[e.section] ?? 0) && (e.priority || !skip.test(e.title)))
+    .filter((e) => e.section && e.id > (cursor[e.section] ?? 0) && !skip.test(e.title))
     .sort((a, b) => rank(a) - rank(b));
   if (!entries.length) return console.log(`${name}: nothing new`);
 
@@ -60,6 +63,8 @@ async function run(name: string, d: Digest): Promise<void> {
     TITLE: d.title,
     FOCUS: d.focus,
     MAX_WORDS: config.maxWords,
+    TODAY: day(0, "short"),
+    FRI: day((12 - dow) % 7),
     SAT: day(6 - dow),
     SUN: day((7 - dow) % 7),
   };
@@ -70,6 +75,14 @@ async function run(name: string, d: Digest): Promise<void> {
     });
   const snippet = (html: string) =>
     html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().split(" ").slice(0, config.snippetWords).join(" ");
+  const place = active.find(([, s]) => s.forecast)?.[1].forecast;
+  if (place) {
+    const point = (weather.places as { name: string; point: string }[]).find((p) => p.name === place)?.point;
+    if (!point) throw new Error(`${name}: unknown forecast place ${place}`);
+    vars.FORECAST = (await forecast(point)).slice(0, 6).map((p) =>
+      `${p.name}: ${p.shortForecast}, ${p.temperature}°${p.temperatureUnit}, ${p.probabilityOfPrecipitation.value ?? 0}% precip`
+    ).join("; ");
+  }
   vars.REPORTED = prev.map((c) => c.body).join("\n\n") || "nothing";
   vars.SECTIONS = active.map(([k, s]) =>
     [
@@ -77,7 +90,7 @@ async function run(name: string, d: Digest): Promise<void> {
       ...(s.prompt ? [fill(s.prompt)] : []),
       ...entries.flatMap((e, i) =>
         e.section === k
-          ? [`[${i + 1}]${e.priority ? " [P]" : ""} ${e.title} (${e.published_at.slice(0, 10)}): ${snippet(e.content)}`]
+          ? [`[${i + 1}]${e.priority ? " [P]" : ""} ${e.title} (${e.feed.title}, ${e.published_at.slice(0, 10)}): ${snippet(e.content)}`]
           : []
       ),
     ].join("\n")
@@ -88,10 +101,11 @@ async function run(name: string, d: Digest): Promise<void> {
     properties: {
       ids: { type: "array", items: { type: "integer" }, minItems: 1, maxItems: 3 },
       importance: { enum: ["critical", "major"] },
+      update: { type: "boolean" },
       label: { type: "string" },
       text: { type: "string" },
     },
-    required: ["ids", "importance", "label", "text"],
+    required: ["ids", "importance", "update", "label", "text"],
   };
   const res = await call<{ choices: { message: { content: string } }[] }>(CATBOX, {
     method: "POST",
@@ -134,13 +148,14 @@ async function run(name: string, d: Digest): Promise<void> {
   const heads = digest.length > 1;
   let n = 0;
   const cite = (ids: number[]) => ids.map((id) => `<a href="${esc(entries[id - 1].url)}">${++n}</a>`).join(",");
+  const mark = (i: Item) => (i.importance === "critical" ? "Alert: " : "") + (i.update ? "↳ " : "") + i.label;
   const body = [
     d.title,
-    ...digest.flatMap(([k, l]) => ["", ...(heads ? [cap(k)] : []), ...l.map((i) => `• ${i.label} — ${i.text}`)]),
+    ...digest.flatMap(([k, l]) => ["", ...(heads ? [cap(k)] : []), ...l.map((i) => `• ${mark(i)} — ${i.text}`)]),
   ].join("\n");
   const html = `<p><b>${esc(d.title)}</b></p>` + digest.map(([k, l]) =>
     (heads ? `<p><b>${cap(k)}</b></p>` : "") +
-    `<ul>${l.map((i) => `<li><b>${esc(i.label)}</b> — ${esc(i.text)}<sup>${cite(i.ids)}</sup></li>`).join("")}</ul>`
+    `<ul>${l.map((i) => `<li><b>${esc(mark(i))}</b> — ${esc(i.text)}<sup>${cite(i.ids)}</sup></li>`).join("")}</ul>`
   ).join("");
   const top = Math.max(...all.map((e) => e.id));
   await r.send(body, html, { digest: name, cursor: { ...cursor, ...Object.fromEntries(names.map((k) => [k, top])) } });

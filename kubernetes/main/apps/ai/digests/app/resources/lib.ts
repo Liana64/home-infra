@@ -7,10 +7,29 @@ export function env(k: string): string {
   return v;
 }
 
-export async function call<T>(url: string, init: RequestInit = {}): Promise<T> {
+export async function call<T>(url: string, init: RequestInit = {}, as: "json" | "text" = "json"): Promise<T> {
   const res = await fetch(url, { ...init, signal: AbortSignal.timeout(600_000) });
   if (!res.ok) throw new Error(`${init.method ?? "GET"} ${url}: ${res.status} ${await res.text()}`);
-  return res.json();
+  return res[as]();
+}
+
+export const nws = <T>(url: string) =>
+  call<T>(new URL(url, "https://api.weather.gov").href, {
+    headers: { "User-Agent": "Catbox (Weather Alerts)", Accept: "application/geo+json" },
+  });
+
+export type Period = {
+  name: string;
+  temperature: number;
+  temperatureUnit: string;
+  shortForecast: string;
+  detailedForecast: string;
+  probabilityOfPrecipitation: { value: number | null };
+};
+
+export async function forecast(point: string): Promise<Period[]> {
+  const { properties } = await nws<{ properties: { forecast: string } }>(`/points/${point}`);
+  return (await nws<{ properties: { periods: Period[] } }>(properties.forecast)).properties.periods;
 }
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
