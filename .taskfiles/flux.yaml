@@ -30,24 +30,27 @@ tasks:
     summary: |
       Args:
         path: Path under apps containing the Flux Kustomization resource (ks.yaml) (required)
+        app: Kustomization in ks.yaml to build (default: basename of path)
         ns: Namespace the Flux Kustomization exists in (default: flux-system)
     set: [pipefail]
     cmd: |
-      flux build ks $(basename {{.path}}) \
+      flux build ks {{.app}} \
           --namespace {{.ns}} \
-          --path {{.KUBERNETES_DIR}}/{{.CLUSTER}}/apps/{{.path}} \
+          --path "{{.ROOT_DIR}}/$(yq 'select(.metadata.name == "{{.app}}") | .spec.path' {{.ks}})" \
       | \
       kubectl apply --server-side --field-manager=kustomize-controller -f -
     requires:
       vars: ["path"]
     vars:
       ns: '{{.ns | default "flux-system"}}'
+      app: '{{.app | default (base .path)}}'
+      ks: "{{.KUBERNETES_DIR}}/{{.CLUSTER}}/apps/{{.path}}/ks.yaml"
     preconditions:
       - *kubeconfig
-      - msg: Missing Flux Kustomization for app {{.path}}
-        sh: test -f {{.KUBERNETES_DIR}}/{{.CLUSTER}}/apps/{{.path}}/ks.yaml
-      - msg: Kustomization {{.path}} not in cluster; substitution needs its live spec, reconcile cluster-apps first
-        sh: flux get ks $(basename {{.path}}) --namespace {{.ns}}
+      - msg: Missing Kustomization {{.app}} in {{.ks}}
+        sh: yq -e 'select(.metadata.name == "{{.app}}") | .spec.path' {{.ks}}
+      - msg: Kustomization {{.app}} not in cluster; substitution needs its live spec, reconcile cluster-apps first
+        sh: flux get ks {{.app}} --namespace {{.ns}}
 
   reconcile:
     desc: Force update Flux to pull in changes from your Git repository

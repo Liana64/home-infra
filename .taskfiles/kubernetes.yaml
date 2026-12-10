@@ -82,6 +82,24 @@ tasks:
     requires:
       vars: ["name"]
 
+  job:
+    desc: Run a CronJob once and follow its logs, e.g. "task k:job ns=ai cronjob=digests -- DRY_RUN=1"
+    summary: |
+      Args:
+        ns: Namespace the CronJob exists in (required)
+        cronjob: CronJob to run (required)
+        CLI_ARGS: Env overrides as KEY=VALUE (optional)
+    set: [pipefail]
+    cmds:
+      - kubectl -n {{.ns}} delete job {{.cronjob}}-manual --ignore-not-found
+      - |
+        kubectl -n {{.ns}} create job {{.cronjob}}-manual --from=cronjob/{{.cronjob}} --dry-run=client -o yaml \
+        {{if .CLI_ARGS}}| kubectl set env --local -f - {{.CLI_ARGS}} -o yaml {{end}}\
+        | kubectl create -f -
+      - kubectl -n {{.ns}} logs -f job/{{.cronjob}}-manual --pod-running-timeout=5m
+    requires:
+      vars: ["ns", "cronjob"]
+
   drops:
     desc: Show Hubble policy drops across all nodes
     summary: |
