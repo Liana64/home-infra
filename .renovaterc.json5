@@ -7,6 +7,8 @@
   ],
   timezone: "America/Chicago",
   automerge: false,
+  osvVulnerabilityAlerts: true,
+  vulnerabilityAlerts: { labels: ["security"] },
   prConcurrentLimit: 0,
   prHourlyLimit: 0,
   labels: ["default"],
