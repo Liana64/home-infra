@@ -1,0 +1,55 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: digests
+  namespace: ai
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: digests
+  ingress:
+    # same-node ClusterIP replies miss CT reverse-xlate (socketLB
+    # hostNamespaceOnly + endpointRoutes) and hit ingress policy
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: catbox-proxy
+        - matchLabels:
+            io.kubernetes.pod.namespace: home
+            app.kubernetes.io/name: miniflux
+        - matchLabels:
+            io.kubernetes.pod.namespace: matrix
+            app.kubernetes.io/name: continuwuity-org
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: catbox-proxy
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: home
+            app.kubernetes.io/name: miniflux
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: matrix
+            app.kubernetes.io/name: continuwuity-org
+      toPorts:
+        - ports:
+            - port: "8008"
+              protocol: TCP
+    - toFQDNs:
+        - matchName: api.weather.gov
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

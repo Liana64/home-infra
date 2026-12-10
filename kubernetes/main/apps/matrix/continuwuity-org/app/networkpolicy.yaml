@@ -21,6 +21,14 @@ spec:
             io.kubernetes.pod.namespace: networking
             app.kubernetes.io/name: traefik
             app.kubernetes.io/instance: traefik-networking
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: digests
+      toPorts:
+        - ports:
+            - port: "8008"
+              protocol: TCP
   egress:
     - toEndpoints:
         - matchLabels:
