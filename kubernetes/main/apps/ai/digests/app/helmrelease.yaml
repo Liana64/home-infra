@@ -39,7 +39,7 @@ spec:
             # renovate: datasource=docker depName=docker.io/denoland/deno versioning=regex:^distroless-(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$
             image:
               repository: docker.io/denoland/deno
-              tag: distroless-2.9.8@sha256:88882a0c54683c0953cdc26684e02111aa93c1f66e8c489900281ae4a3f5c8ad
+              tag: distroless-2.9.9@sha256:f77977dd0ec38f1aa55e2b9bee2f6d4888e5f8e6bd4ef44cd10d8ede22aa095c
             args:
               - run
               - --allow-net=miniflux.home.svc.cluster.local,catbox-proxy.ai.svc.cluster.local:8080,continuwuity-org.matrix.svc.cluster.local:8008,api.weather.gov,ntfy.home.svc.cluster.local
