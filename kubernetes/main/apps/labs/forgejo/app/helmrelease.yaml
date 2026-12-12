@@ -180,3 +180,7 @@ spec:
                 name: forgejo
                 annotations:
                   reloader.stakater.com/auto: "true"
+              spec:
+                template:
+                  spec:
+                    runtimeClassName: gvisor

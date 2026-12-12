@@ -13,7 +13,7 @@ spec:
   values:
     defaultPodOptions:
       automountServiceAccountToken: false
-      hostUsers: false
+      runtimeClassName: gvisor
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -33,23 +33,6 @@ spec:
             image:
               repository: ghcr.io/open-webui/open-webui
               tag: v0.13.5@sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22
-            command: ["/landlock/landrun"]
-            args:
-              - --best-effort
-              - --log-level=info
-              - --ignore-missing
-              - --env=*
-              - --rox=/usr,/lib,/lib64,/bin,/app
-              - --ro=/etc,/proc,/sys/fs/cgroup,/dev/urandom,/dev/random
-              - --rw=/app/backend/data,/tmp,/dev/shm,/dev/null
-              - --bind-tcp=8080
-              - --connect-tcp=53
-              - --connect-tcp=443
-              - --connect-tcp=8080
-              - --connect-tcp=8443
-              - --
-              - /bin/bash
-              - /app/backend/start.sh
             env:
               HOME: /tmp
               TMPDIR: /tmp
@@ -145,9 +128,3 @@ spec:
         retain: true
         globalMounts:
           - path: /app/backend/data
-      landlock:
-        type: image
-        # renovate: datasource=docker depName=ghcr.io/liana64/landrun
-        image: ghcr.io/liana64/landrun:0.2.0@sha256:1b0710e7bf89a963438cf117af104e963bd1bcf1f839b0c97729ea85de2f9153
-        globalMounts:
-          - path: /landlock

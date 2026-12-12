@@ -79,7 +79,6 @@ spec:
           successfulJobsHistory: 1
         pod:
           restartPolicy: Never
-          runtimeClassName: gvisor
         containers:
           app:
             # renovate: datasource=docker depName=docker.io/curlimages/curl
@@ -107,7 +106,7 @@ spec:
                 memory: 32Mi
     defaultPodOptions:
       automountServiceAccountToken: false
-      hostUsers: false
+      runtimeClassName: gvisor
       securityContext:
         runAsNonRoot: true
         runAsUser: 65534

@@ -13,7 +13,7 @@ spec:
   values:
     defaultPodOptions:
       automountServiceAccountToken: false
-      hostUsers: false
+      runtimeClassName: gvisor
     controllers:
       linkding:
         replicas: 1
@@ -92,16 +92,6 @@ spec:
             stdout_logfile=/proc/1/fd/1
             stdout_logfile_maxbytes=0
             redirect_stderr=true
-
-            [unix_http_server]
-            file=/tmp/supervisor.sock
-            chmod=0700
-
-            [rpcinterface:supervisor]
-            supervisor.rpcinterface_factory = supervisor.rpcinterface:make_main_rpcinterface
-
-            [supervisorctl]
-            serverurl=unix:///tmp/supervisor.sock
     service:
       app:
         controller: linkding
