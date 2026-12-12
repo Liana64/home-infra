@@ -29,9 +29,9 @@ if (!found.length) {
   console.log("cta: no new alerts");
 } else {
   await r.send(
-    found.map((a) => `Alert: ${a.Headline}: ${a.ShortDescription.trim()}`).join("\n"),
+    found.map((a) => `${a.Headline}: ${a.ShortDescription.trim()}`).join("\n"),
     found.map((a) =>
-      `<p><b>Alert: <a href="${esc(a.AlertURL["#cdata-section"])}">${esc(a.Headline)}</a></b>: ${esc(a.ShortDescription.trim())}</p>`
+      `<p><b><a href="${esc(a.AlertURL["#cdata-section"])}">${esc(a.Headline)}</a></b>: ${esc(a.ShortDescription.trim())}</p>`
     ).join(""),
     { cta: found.map((a) => a.AlertId) },
   );

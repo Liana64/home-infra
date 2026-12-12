@@ -20,6 +20,9 @@ spec:
             io.kubernetes.pod.namespace: home
             app.kubernetes.io/name: miniflux
         - matchLabels:
+            io.kubernetes.pod.namespace: home
+            app.kubernetes.io/name: ntfy
+        - matchLabels:
             io.kubernetes.pod.namespace: matrix
             app.kubernetes.io/name: continuwuity-org
   egress:
@@ -41,6 +44,14 @@ spec:
               protocol: TCP
     - toEndpoints:
         - matchLabels:
+            io.kubernetes.pod.namespace: home
+            app.kubernetes.io/name: ntfy
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
             io.kubernetes.pod.namespace: matrix
             app.kubernetes.io/name: continuwuity-org
       toPorts:
@@ -52,6 +63,7 @@ spec:
         - matchName: seclists.org
         - matchName: www.cisa.gov
         - matchName: lapi.transitchicago.com
+        # - matchName: www.ctabustracker.com
       toPorts:
         - ports:
             - port: "443"

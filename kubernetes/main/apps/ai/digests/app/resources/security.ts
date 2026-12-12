@@ -27,7 +27,10 @@ async function oss(): Promise<Hit[]> {
       const tag = (t: string) => decode(item.match(new RegExp(`<${t}>([\\s\\S]*?)</${t}>`))?.[1].trim() ?? "");
       return { title: tag("title"), url: tag("link"), date: Date.parse(tag("pubDate")) };
     })
-    .filter((i) => i.date >= since && !skip.test(i.title) && (watch.test(i.title) || (core.test(i.title) && severe.test(i.title))))
+    .filter((i) => {
+      const subject = i.title.replace(/: [^:]*$/, "");
+      return i.date >= since && !skip.test(i.title) && (watch.test(subject) || (core.test(subject) && severe.test(i.title)));
+    })
     .map((i) => ({ id: i.url, source: "oss-security", text: i.title, url: i.url }));
 }
 

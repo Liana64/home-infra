@@ -14,6 +14,9 @@ spec:
     defaultPodOptions:
       automountServiceAccountToken: false
       runtimeClassName: gvisor
+      dnsConfig:
+        options:
+          - name: no-aaaa
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -39,8 +42,8 @@ spec:
               tag: distroless-2.9.8@sha256:88882a0c54683c0953cdc26684e02111aa93c1f66e8c489900281ae4a3f5c8ad
             args:
               - run
-              - --allow-net=miniflux.home.svc.cluster.local,catbox-proxy.ai.svc.cluster.local:8080,continuwuity-org.matrix.svc.cluster.local:8008,api.weather.gov
-              - --allow-env=MINIFLUX_TOKEN,MATRIX_TOKEN,MATRIX_SERVER,DRY_RUN
+              - --allow-net=miniflux.home.svc.cluster.local,catbox-proxy.ai.svc.cluster.local:8080,continuwuity-org.matrix.svc.cluster.local:8008,api.weather.gov,ntfy.home.svc.cluster.local
+              - --allow-env=MINIFLUX_TOKEN,MATRIX_TOKEN,MATRIX_SERVER,DRY_RUN,NTFY_TOKEN,NTFY_TOPIC
               - /app/digest.ts
               - chicago
               - tech
@@ -53,6 +56,7 @@ spec:
               DENO_DIR: /tmp/deno
               DENO_NO_UPDATE_CHECK: "1"
               MATRIX_SERVER: "${ORG_DOMAIN}"
+              NTFY_TOPIC: "alerts"
             envFrom:
               - secretRef:
                   name: digests-secret
@@ -116,6 +120,20 @@ spec:
               - --allow-net=lapi.transitchicago.com,continuwuity-org.matrix.svc.cluster.local:8008
               - --allow-env=MATRIX_TOKEN,MATRIX_SERVER,DRY_RUN
               - /app/cta.ts
+      # holiday-alerts:
+      #   type: cronjob
+      #   cronjob:
+      #     <<: *cronjob
+      #     schedule: "40 6-23 * 12 *"
+      #   pod: *pod
+      #   containers:
+      #     app:
+      #       <<: *app
+      #       args:
+      #         - run
+      #         - --allow-net=lapi.transitchicago.com,www.ctabustracker.com,continuwuity-org.matrix.svc.cluster.local:8008
+      #         - --allow-env=CTA_TRAIN_KEY,CTA_BUS_KEY,MATRIX_TOKEN,MATRIX_SERVER,DRY_RUN
+      #         - /app/holiday.ts
       weather-rain:
         type: cronjob
         cronjob:

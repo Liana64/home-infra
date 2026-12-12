@@ -11,6 +11,7 @@ configMapGenerator:
     files:
       - ./resources/cta.ts
       - ./resources/digest.ts
+      - ./resources/guard.ts
       - ./resources/lib.ts
       - ./resources/security.ts
       - ./resources/weather.ts
