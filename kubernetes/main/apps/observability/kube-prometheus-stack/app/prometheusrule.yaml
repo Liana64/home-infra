@@ -121,6 +121,13 @@ spec:
           for: 5m
           labels:
             severity: critical
+        - alert: SeaweedFsVolumeGrowthFailing
+          annotations:
+            summary: SeaweedFS on {{ $labels.host }} cannot create volumes — S3 writes fail once writable volumes run out
+          expr: increase(SeaweedFS_master_volume_creation_total{result="failure"}[1h]) > 0
+          for: 15m
+          labels:
+            severity: warning
     - name: restic
       rules:
         - alert: ResticBackupStale
