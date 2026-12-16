@@ -39,6 +39,7 @@ spec:
   values:
     deploymentMode: SingleBinary
     loki:
+      configStorageType: Secret
       podSecurityContext:
         runAsNonRoot: true
         runAsUser: 10001
