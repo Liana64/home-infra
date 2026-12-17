@@ -96,6 +96,13 @@ groups:
           severity: warning
         annotations:
           summary: "{{ $labels.user }} from {{ $labels.src }} opened exec/attach/portforward into {{ $labels.namespace }}/{{ $labels.name }}"
+      - alert: KubeApiserverRestarted
+        expr: |
+          sum by (node) (count_over_time({job="talos"} |= "CreateContainer within sandbox" |= `name:"kube-apiserver"` [15m])) > 0
+        labels:
+          severity: info
+        annotations:
+          summary: "kube-apiserver restarted on {{ $labels.node }}, forbidden requests are expected while its RBAC cache warms up"
       - alert: KubeForbiddenRequests
         expr: |
           sum by (user) (count_over_time({job="audit"}

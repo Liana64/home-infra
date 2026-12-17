@@ -147,6 +147,10 @@ spec:
           - source_matchers: [alertname = HostDown]
             target_matchers: [alertname =~ KubeNode(NotReady|Unreachable)]
             equal: [node]
+          - source_matchers: [alertname = KubeApiserverRestarted]
+            target_matchers:
+              - alertname = KubeForbiddenRequests
+              - user =~ "system:(node|serviceaccount):.+"
         receivers:
           - name: "null"
           - name: watchdog
