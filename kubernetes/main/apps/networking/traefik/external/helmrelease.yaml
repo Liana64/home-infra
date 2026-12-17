@@ -33,7 +33,7 @@ spec:
         - name: crowdsec-bouncer-plugin
           image:
             # renovate: datasource=docker depName=ghcr.io/liana64/traefik-crowdsec-bouncer
-            reference: ghcr.io/liana64/traefik-crowdsec-bouncer:1.8.1@sha256:b0ca5ade11d528990ae21f433faa778deab1db68af19f20b2b006f8dfdaab892
+            reference: ghcr.io/liana64/traefik-crowdsec-bouncer:1.8.5@sha256:cbab8449def1b028cacea5d9b500852e777b58b83782dc8816875d77f2a1fd0f
             pullPolicy: IfNotPresent
     experimental:
       localPlugins:
