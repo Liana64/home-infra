@@ -28,7 +28,7 @@ data:
           "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "graphMode": "none" },
           "targets": [
             {
-              "expr": "count(sum by (src_addr) (count_over_time({app=\"goflow2\"} |~ `\"in_if\":$edge_vpn_if[,}]` | json src_addr, in_if | in_if=\"$edge_vpn_if\" | src_addr=~`172\\.17\\.0\\..+` [5m])))",
+              "expr": "count(sum by (src_addr) (count_over_time({app=\"goflow2\"} |= `\"src_addr\":\"$edge_addr` | json src_addr [5m])))",
               "queryType": "instant",
               "refId": "A"
             }
@@ -85,7 +85,7 @@ data:
         {
           "type": "timeseries",
           "title": "WAN throughput",
-          "description": "Flows captured at VLAN interfaces: upload as it enters a VLAN (pre-NAT), download as it leaves into one. VPN-bound upload counts toward Upload without WireGuard overhead; VPN download arrives from the Proton tunnels. Data before 2026-11-18 double counts upload.",
+          "description": "Flows classified by address: upload is local to internet before NAT, download is internet to local after NAT. VPN download arrives from the Proton tunnels; VPN upload is VPN_BRIDGE traffic routed into them, without WireGuard overhead.",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "interval": "1m",
           "gridPos": { "h": 9, "w": 24, "x": 0, "y": 4 },
@@ -134,22 +134,22 @@ data:
           },
           "targets": [
             {
-              "expr": "sum_over_time((sum(netflow:bytes:rate1m{in_if=~\"$wan_if|$vpn_tunnels\", out_if!=\"0\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
+              "expr": "sum_over_time((sum(net:netflow_bytes:rate1m{src_net=\"WAN\", dst_net!=\"WAN\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
               "legendFormat": "Download",
               "refId": "A"
             },
             {
-              "expr": "sum_over_time((sum(netflow:bytes:rate1m{out_if=\"$wan_if\", in_if!=\"0\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
+              "expr": "sum_over_time((sum(net:netflow_bytes:rate1m{dst_net=\"WAN\", src_net!=\"WAN\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
               "legendFormat": "Upload",
               "refId": "B"
             },
             {
-              "expr": "sum_over_time((sum(netflow:bytes:rate1m{in_if=~\"$vpn_tunnels\", out_if!=\"0\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
+              "expr": "sum_over_time((sum(net:netflow_bytes:rate1m{src_net=\"WAN\", dst_net=\"VPN_BRIDGE\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
               "legendFormat": "VPN download",
               "refId": "C"
             },
             {
-              "expr": "sum_over_time((sum(netflow:bytes:rate1m{in_if=~\"$vpn_if\", out_if=\"$wan_if\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
+              "expr": "sum_over_time((sum(net:netflow_bytes:rate1m{src_net=\"VPN_BRIDGE\", dst_net=\"WAN\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
               "legendFormat": "VPN upload",
               "refId": "D"
             },
@@ -164,7 +164,7 @@ data:
         {
           "type": "timeseries",
           "title": "WAN upload by network",
-          "description": "Source VLAN of traffic routed to the WAN.",
+          "description": "Source network of traffic routed to the internet.",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "interval": "1m",
           "maxDataPoints": 100,
@@ -176,21 +176,17 @@ data:
               "custom": { "drawStyle": "bars", "lineWidth": 0, "fillOpacity": 80, "showPoints": "never", "stacking": { "mode": "normal" } }
             },
             "overrides": [
-              { "matcher": { "id": "byName", "options": "8" }, "properties": [{ "id": "displayName", "value": "CLUSTER" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#3987e5" } }] },
-              { "matcher": { "id": "byName", "options": "9" }, "properties": [{ "id": "displayName", "value": "CLUSTER_STORAGE" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
-              { "matcher": { "id": "byName", "options": "10" }, "properties": [{ "id": "displayName", "value": "FAMILY_VPN" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
-              { "matcher": { "id": "byName", "options": "11" }, "properties": [{ "id": "displayName", "value": "GUEST" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#c3c2b7" } }] },
-              { "matcher": { "id": "byName", "options": "12" }, "properties": [{ "id": "displayName", "value": "HOME" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#199e70" } }] },
-              { "matcher": { "id": "byName", "options": "13" }, "properties": [{ "id": "displayName", "value": "IOT" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#d95926" } }] },
-              { "matcher": { "id": "byName", "options": "14" }, "properties": [{ "id": "displayName", "value": "LAB" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
-              { "matcher": { "id": "byName", "options": "15" }, "properties": [{ "id": "displayName", "value": "LAYER3" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#8a8984" } }] },
-              { "matcher": { "id": "byName", "options": "16" }, "properties": [{ "id": "displayName", "value": "MX" }, { "id": "custom.hideFrom", "value": { "legend": true, "tooltip": true, "viz": true } }] },
-              { "matcher": { "id": "byName", "options": "17" }, "properties": [{ "id": "displayName", "value": "OPS" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#c98500" } }] },
-              { "matcher": { "id": "byName", "options": "19" }, "properties": [{ "id": "displayName", "value": "Edge" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
-              { "matcher": { "id": "byName", "options": "22" }, "properties": [{ "id": "displayName", "value": "STORAGE" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
-              { "matcher": { "id": "byName", "options": "23" }, "properties": [{ "id": "displayName", "value": "VPN_BRIDGE" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#d55181" } }] },
-              { "matcher": { "id": "byName", "options": "24" }, "properties": [{ "id": "displayName", "value": "WORK" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#26a6b6" } }] },
-              { "matcher": { "id": "byName", "options": "JELLYFIN" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#9085e9" } }] }
+              { "matcher": { "id": "byName", "options": "CLUSTER" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#3987e5" } }] },
+              { "matcher": { "id": "byName", "options": "GUEST" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#c3c2b7" } }] },
+              { "matcher": { "id": "byName", "options": "HOME" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#199e70" } }] },
+              { "matcher": { "id": "byName", "options": "IOT" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#d95926" } }] },
+              { "matcher": { "id": "byName", "options": "OPS" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#c98500" } }] },
+              { "matcher": { "id": "byName", "options": "VPN_BRIDGE" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#d55181" } }] },
+              { "matcher": { "id": "byName", "options": "WORK" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#26a6b6" } }] },
+              { "matcher": { "id": "byName", "options": "JELLYFIN" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#9085e9" } }] },
+              { "matcher": { "id": "byRegexp", "options": "^(LAYER3|MGMT)$" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#8a8984" } }] },
+              { "matcher": { "id": "byRegexp", "options": "^(CLUSTER_STORAGE|Edge|FAMILY_VPN|LAB|LAN|PFSYNC|STORAGE)$" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
+              { "matcher": { "id": "byName", "options": "MX" }, "properties": [{ "id": "custom.hideFrom", "value": { "legend": true, "tooltip": true, "viz": true } }] }
             ]
           },
           "options": {
@@ -199,12 +195,12 @@ data:
           },
           "targets": [
             {
-              "expr": "sum_over_time((sum by (in_if) (netflow:bytes:rate1m{out_if=\"$wan_if\", in_if!=\"0\", ingress=\"\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
-              "legendFormat": "{{in_if}}",
+              "expr": "sum_over_time((sum by (src_net) (net:netflow_bytes:rate1m{dst_net=\"WAN\", src_net!=\"WAN\", ingress=\"\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
+              "legendFormat": "{{src_net}}",
               "refId": "A"
             },
             {
-              "expr": "sum_over_time((sum(netflow:bytes:rate1m{out_if=\"$wan_if\", ingress!=\"\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
+              "expr": "sum_over_time((sum(net:netflow_bytes:rate1m{dst_net=\"WAN\", ingress!=\"\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
               "legendFormat": "JELLYFIN",
               "refId": "B"
             }
@@ -213,7 +209,7 @@ data:
         {
           "type": "timeseries",
           "title": "WAN download by network",
-          "description": "Destination VLAN of traffic arriving from the WAN or the Proton tunnels.",
+          "description": "Destination network of traffic arriving from the internet, including the Proton tunnels.",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "interval": "1m",
           "maxDataPoints": 100,
@@ -225,20 +221,16 @@ data:
               "custom": { "drawStyle": "bars", "lineWidth": 0, "fillOpacity": 80, "showPoints": "never", "stacking": { "mode": "normal" } }
             },
             "overrides": [
-              { "matcher": { "id": "byName", "options": "8" }, "properties": [{ "id": "displayName", "value": "CLUSTER" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#3987e5" } }] },
-              { "matcher": { "id": "byName", "options": "9" }, "properties": [{ "id": "displayName", "value": "CLUSTER_STORAGE" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
-              { "matcher": { "id": "byName", "options": "10" }, "properties": [{ "id": "displayName", "value": "FAMILY_VPN" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
-              { "matcher": { "id": "byName", "options": "11" }, "properties": [{ "id": "displayName", "value": "GUEST" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#c3c2b7" } }] },
-              { "matcher": { "id": "byName", "options": "12" }, "properties": [{ "id": "displayName", "value": "HOME" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#199e70" } }] },
-              { "matcher": { "id": "byName", "options": "13" }, "properties": [{ "id": "displayName", "value": "IOT" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#d95926" } }] },
-              { "matcher": { "id": "byName", "options": "14" }, "properties": [{ "id": "displayName", "value": "LAB" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
-              { "matcher": { "id": "byName", "options": "15" }, "properties": [{ "id": "displayName", "value": "LAYER3" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#8a8984" } }] },
-              { "matcher": { "id": "byName", "options": "16" }, "properties": [{ "id": "displayName", "value": "MX" }, { "id": "custom.hideFrom", "value": { "legend": true, "tooltip": true, "viz": true } }] },
-              { "matcher": { "id": "byName", "options": "17" }, "properties": [{ "id": "displayName", "value": "OPS" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#c98500" } }] },
-              { "matcher": { "id": "byName", "options": "19" }, "properties": [{ "id": "displayName", "value": "Edge" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
-              { "matcher": { "id": "byName", "options": "22" }, "properties": [{ "id": "displayName", "value": "STORAGE" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
-              { "matcher": { "id": "byName", "options": "23" }, "properties": [{ "id": "displayName", "value": "VPN_BRIDGE" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#d55181" } }] },
-              { "matcher": { "id": "byName", "options": "24" }, "properties": [{ "id": "displayName", "value": "WORK" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#26a6b6" } }] }
+              { "matcher": { "id": "byName", "options": "CLUSTER" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#3987e5" } }] },
+              { "matcher": { "id": "byName", "options": "GUEST" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#c3c2b7" } }] },
+              { "matcher": { "id": "byName", "options": "HOME" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#199e70" } }] },
+              { "matcher": { "id": "byName", "options": "IOT" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#d95926" } }] },
+              { "matcher": { "id": "byName", "options": "OPS" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#c98500" } }] },
+              { "matcher": { "id": "byName", "options": "VPN_BRIDGE" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#d55181" } }] },
+              { "matcher": { "id": "byName", "options": "WORK" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#26a6b6" } }] },
+              { "matcher": { "id": "byRegexp", "options": "^(LAYER3|MGMT)$" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#8a8984" } }] },
+              { "matcher": { "id": "byRegexp", "options": "^(CLUSTER_STORAGE|Edge|FAMILY_VPN|LAB|LAN|PFSYNC|STORAGE)$" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
+              { "matcher": { "id": "byName", "options": "MX" }, "properties": [{ "id": "custom.hideFrom", "value": { "legend": true, "tooltip": true, "viz": true } }] }
             ]
           },
           "options": {
@@ -247,8 +239,8 @@ data:
           },
           "targets": [
             {
-              "expr": "sum_over_time((sum by (out_if) (netflow:bytes:rate1m{in_if=~\"$wan_if|$vpn_tunnels\", out_if!=\"0\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
-              "legendFormat": "{{out_if}}",
+              "expr": "sum_over_time((sum by (dst_net) (net:netflow_bytes:rate1m{src_net=\"WAN\", dst_net!=\"WAN\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
+              "legendFormat": "{{dst_net}}",
               "refId": "A"
             }
           ]
@@ -269,25 +261,22 @@ data:
                   { "id": "custom.cellOptions", "value": { "type": "color-text" } },
                   {
                     "id": "mappings",
-                    "value": [{
-                      "type": "value",
-                      "options": {
-                        "8": { "text": "CLUSTER", "color": "#3987e5" },
-                        "9": { "text": "CLUSTER_STORAGE", "color": "#5f5e5a" },
-                        "10": { "text": "FAMILY_VPN", "color": "#5f5e5a" },
-                        "11": { "text": "GUEST", "color": "#c3c2b7" },
-                        "12": { "text": "HOME", "color": "#199e70" },
-                        "13": { "text": "IOT", "color": "#d95926" },
-                        "14": { "text": "LAB", "color": "#5f5e5a" },
-                        "15": { "text": "LAYER3", "color": "#8a8984" },
-                        "16": { "text": "MX", "color": "#5f5e5a" },
-                        "17": { "text": "OPS", "color": "#c98500" },
-                        "19": { "text": "Edge", "color": "#5f5e5a" },
-                        "22": { "text": "STORAGE", "color": "#5f5e5a" },
-                        "23": { "text": "VPN_BRIDGE", "color": "#d55181" },
-                        "24": { "text": "WORK", "color": "#26a6b6" }
-                      }
-                    }]
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "CLUSTER": { "color": "#3987e5" },
+                          "GUEST": { "color": "#c3c2b7" },
+                          "HOME": { "color": "#199e70" },
+                          "IOT": { "color": "#d95926" },
+                          "OPS": { "color": "#c98500" },
+                          "VPN_BRIDGE": { "color": "#d55181" },
+                          "WORK": { "color": "#26a6b6" }
+                        }
+                      },
+                      { "type": "regex", "options": { "pattern": "^(LAYER3|MGMT)$", "result": { "color": "#8a8984" } } },
+                      { "type": "regex", "options": { "pattern": "^(CLUSTER_STORAGE|Edge|FAMILY_VPN|LAB|LAN|MX|PFSYNC|STORAGE)$", "result": { "color": "#5f5e5a" } } }
+                    ]
                   }
                 ]
               }
@@ -295,11 +284,11 @@ data:
           },
           "options": { "showHeader": true, "cellHeight": "sm", "sortBy": [{ "displayName": "Bytes", "desc": true }] },
           "transformations": [
-            { "id": "organize", "options": { "excludeByName": { "Time": true }, "renameByName": { "in_if": "From", "out_if": "To", "Value": "Bytes" } } }
+            { "id": "organize", "options": { "excludeByName": { "Time": true }, "renameByName": { "src_net": "From", "dst_net": "To", "Value": "Bytes" } } }
           ],
           "targets": [
             {
-              "expr": "sum by (in_if, out_if) (sum_over_time(netflow:bytes:rate1m{in_if!~\"0|$wan_if|$vpn_tunnels\", out_if!~\"0|$edge_if|$wan_if|$vpn_tunnels\"}[$__range])) * 60",
+              "expr": "sum by (src_net, dst_net) (sum_over_time(net:netflow_bytes:rate1m{src_net!=\"WAN\", dst_net!=\"WAN\"}[$__range])) * 60",
               "format": "table",
               "instant": true,
               "refId": "A"
@@ -315,20 +304,15 @@ data:
           "fieldConfig": {
             "defaults": { "unit": "decbytes" },
             "overrides": [
-              { "matcher": { "id": "byName", "options": "8" }, "properties": [{ "id": "displayName", "value": "CLUSTER" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#3987e5" } }] },
-              { "matcher": { "id": "byName", "options": "9" }, "properties": [{ "id": "displayName", "value": "CLUSTER_STORAGE" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
-              { "matcher": { "id": "byName", "options": "10" }, "properties": [{ "id": "displayName", "value": "FAMILY_VPN" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
-              { "matcher": { "id": "byName", "options": "11" }, "properties": [{ "id": "displayName", "value": "GUEST" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#c3c2b7" } }] },
-              { "matcher": { "id": "byName", "options": "12" }, "properties": [{ "id": "displayName", "value": "HOME" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#199e70" } }] },
-              { "matcher": { "id": "byName", "options": "13" }, "properties": [{ "id": "displayName", "value": "IOT" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#d95926" } }] },
-              { "matcher": { "id": "byName", "options": "14" }, "properties": [{ "id": "displayName", "value": "LAB" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
-              { "matcher": { "id": "byName", "options": "15" }, "properties": [{ "id": "displayName", "value": "LAYER3" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#8a8984" } }] },
-              { "matcher": { "id": "byName", "options": "16" }, "properties": [{ "id": "displayName", "value": "MX" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
-              { "matcher": { "id": "byName", "options": "17" }, "properties": [{ "id": "displayName", "value": "OPS" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#c98500" } }] },
-              { "matcher": { "id": "byName", "options": "19" }, "properties": [{ "id": "displayName", "value": "Edge" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
-              { "matcher": { "id": "byName", "options": "22" }, "properties": [{ "id": "displayName", "value": "STORAGE" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] },
-              { "matcher": { "id": "byName", "options": "23" }, "properties": [{ "id": "displayName", "value": "VPN_BRIDGE" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#d55181" } }] },
-              { "matcher": { "id": "byName", "options": "24" }, "properties": [{ "id": "displayName", "value": "WORK" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#26a6b6" } }] }
+              { "matcher": { "id": "byName", "options": "CLUSTER" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#3987e5" } }] },
+              { "matcher": { "id": "byName", "options": "GUEST" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#c3c2b7" } }] },
+              { "matcher": { "id": "byName", "options": "HOME" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#199e70" } }] },
+              { "matcher": { "id": "byName", "options": "IOT" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#d95926" } }] },
+              { "matcher": { "id": "byName", "options": "OPS" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#c98500" } }] },
+              { "matcher": { "id": "byName", "options": "VPN_BRIDGE" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#d55181" } }] },
+              { "matcher": { "id": "byName", "options": "WORK" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#26a6b6" } }] },
+              { "matcher": { "id": "byRegexp", "options": "^(LAYER3|MGMT)$" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#8a8984" } }] },
+              { "matcher": { "id": "byRegexp", "options": "^(CLUSTER_STORAGE|Edge|FAMILY_VPN|LAB|LAN|MX|PFSYNC|STORAGE)$" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#5f5e5a" } }] }
             ]
           },
           "options": {
@@ -339,8 +323,8 @@ data:
           },
           "targets": [
             {
-              "expr": "sum by (in_if) (sum_over_time(netflow:bytes:rate1m{in_if!~\"0|$wan_if|$vpn_tunnels\", out_if!~\"0|$edge_if|$wan_if|$vpn_tunnels\"}[$__range])) * 60",
-              "legendFormat": "{{in_if}}",
+              "expr": "sum by (src_net) (sum_over_time(net:netflow_bytes:rate1m{src_net!=\"WAN\", dst_net!=\"WAN\"}[$__range])) * 60",
+              "legendFormat": "{{src_net}}",
               "instant": true,
               "refId": "A"
             }
@@ -349,7 +333,7 @@ data:
         {
           "type": "timeseries",
           "title": "VPN download by tunnel",
-          "description": "Download arriving through each Proton tunnel and the Edge.",
+          "description": "Download arriving through each Proton tunnel, by VPN_BRIDGE client, and traffic sent by Edge clients.",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "interval": "1m",
           "maxDataPoints": 100,
@@ -361,10 +345,10 @@ data:
               "custom": { "drawStyle": "bars", "lineWidth": 0, "fillOpacity": 80, "showPoints": "never", "stacking": { "mode": "normal" } }
             },
             "overrides": [
-              { "matcher": { "id": "byName", "options": "18" }, "properties": [{ "id": "displayName", "value": "Chicago" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#c98500" } }] },
-              { "matcher": { "id": "byName", "options": "19" }, "properties": [{ "id": "displayName", "value": "Edge" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#3987e5" } }] },
-              { "matcher": { "id": "byName", "options": "20" }, "properties": [{ "id": "displayName", "value": "Qbittorrent" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#26a6b6" } }] },
-              { "matcher": { "id": "byName", "options": "21" }, "properties": [{ "id": "displayName", "value": "Soulseek" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#d55181" } }] }
+              { "matcher": { "id": "byName", "options": "Chicago" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#c98500" } }] },
+              { "matcher": { "id": "byName", "options": "Edge" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#3987e5" } }] },
+              { "matcher": { "id": "byName", "options": "Qbittorrent" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#26a6b6" } }] },
+              { "matcher": { "id": "byName", "options": "Soulseek" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#d55181" } }] }
             ]
           },
           "options": {
@@ -373,17 +357,22 @@ data:
           },
           "targets": [
             {
-              "expr": "sum_over_time((sum by (in_if) (netflow:bytes:rate1m{in_if=~\"$vpn_tunnels|$edge_vpn_if\", out_if!=\"0\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
-              "legendFormat": "{{in_if}}",
+              "expr": "sum_over_time((sum by (tunnel) (net:netflow_bytes:rate1m{src_net=\"WAN\", tunnel!=\"\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
+              "legendFormat": "{{tunnel}}",
               "refId": "A"
+            },
+            {
+              "expr": "sum_over_time((sum(net:netflow_bytes:rate1m{src_net=\"Edge\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
+              "legendFormat": "Edge",
+              "refId": "B"
             }
           ]
         },
         {
           "type": "timeseries",
           "title": "VPN upload by tunnel",
-          "description": "Proton tunnel upload is recorded against the WAN, so it is split by VPN_BRIDGE host instead: qBittorrent (.20) uses Qbittorrent, slskd (.10) uses Soulseek, .30 uses Chicago. Edge is traffic sent into wg0.",
-          "datasource": { "type": "datasource", "uid": "-- Mixed --" },
+          "description": "Upload routed into each Proton tunnel, by VPN_BRIDGE client, and traffic sent to Edge clients.",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
           "interval": "1m",
           "maxDataPoints": 100,
           "gridPos": { "h": 10, "w": 12, "x": 0, "y": 32 },
@@ -394,10 +383,10 @@ data:
               "custom": { "drawStyle": "bars", "lineWidth": 0, "fillOpacity": 80, "showPoints": "never", "stacking": { "mode": "normal" } }
             },
             "overrides": [
-              { "matcher": { "id": "byName", "options": "172.16.140.30" }, "properties": [{ "id": "displayName", "value": "Chicago" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#c98500" } }] },
+              { "matcher": { "id": "byName", "options": "Chicago" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#c98500" } }] },
               { "matcher": { "id": "byName", "options": "Edge" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#3987e5" } }] },
-              { "matcher": { "id": "byName", "options": "172.16.140.20" }, "properties": [{ "id": "displayName", "value": "Qbittorrent" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#26a6b6" } }] },
-              { "matcher": { "id": "byName", "options": "172.16.140.10" }, "properties": [{ "id": "displayName", "value": "Soulseek" }, { "id": "color", "value": { "mode": "fixed", "fixedColor": "#d55181" } }] }
+              { "matcher": { "id": "byName", "options": "Qbittorrent" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#26a6b6" } }] },
+              { "matcher": { "id": "byName", "options": "Soulseek" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#d55181" } }] }
             ]
           },
           "options": {
@@ -406,14 +395,12 @@ data:
           },
           "targets": [
             {
-              "datasource": { "type": "loki", "uid": "loki" },
-              "expr": "sum by (src_addr) (rate({app=\"goflow2\"} |~ `\"in_if\":$vpn_if[,}]` | json in_bytes, src_addr, in_if, out_if | in_if=\"$vpn_if\" | out_if=\"$wan_if\" | src_addr=~`172\\.16\\.140\\.(10|20|30)` | unwrap in_bytes | __error__=\"\" [$__interval])) * 8",
-              "legendFormat": "{{src_addr}}",
+              "expr": "sum_over_time((sum by (tunnel) (net:netflow_bytes:rate1m{dst_net=\"WAN\", tunnel!=\"\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
+              "legendFormat": "{{tunnel}}",
               "refId": "A"
             },
             {
-              "datasource": { "type": "prometheus", "uid": "prometheus" },
-              "expr": "sum_over_time((sum(netflow:bytes:rate1m{out_if=\"$edge_vpn_if\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
+              "expr": "sum_over_time((sum(net:netflow_bytes:rate1m{dst_net=\"Edge\"}))[$__interval:1m]) * 8 * 60000 / $__interval_ms",
               "legendFormat": "Edge",
               "refId": "B"
             }
@@ -444,17 +431,17 @@ data:
           ],
           "targets": [
             {
-              "expr": "sum by (client) (sum_over_time({app=\"goflow2\"} |~ `\"in_if\":$edge_vpn_if[,}]` | json in_bytes, in_if, client=\"src_addr\" | in_if=\"$edge_vpn_if\" | client=~`172\\.17\\.0\\..+` | unwrap in_bytes | __error__=\"\" [$__range]))",
+              "expr": "sum by (client) (sum_over_time({app=\"goflow2\"} |= `\"src_addr\":\"$edge_addr` | json in_bytes, client=\"src_addr\" | unwrap in_bytes | __error__=\"\" [$__range]))",
               "queryType": "instant",
               "refId": "A"
             },
             {
-              "expr": "sum by (client) (sum_over_time({app=\"goflow2\"} |~ `\"out_if\":$edge_vpn_if[,}]` | json in_bytes, out_if, client=\"dst_addr\" | out_if=\"$edge_vpn_if\" | client=~`172\\.17\\.0\\..+` | unwrap in_bytes | __error__=\"\" [$__range]))",
+              "expr": "sum by (client) (sum_over_time({app=\"goflow2\"} |= `\"dst_addr\":\"$edge_addr` | json in_bytes, client=\"dst_addr\" | unwrap in_bytes | __error__=\"\" [$__range]))",
               "queryType": "instant",
               "refId": "B"
             },
             {
-              "expr": "max by (client) (max_over_time({app=\"goflow2\"} |~ `\"in_if\":$edge_vpn_if[,}]` | json ts=\"time_received_ns\", in_if, client=\"src_addr\" | in_if=\"$edge_vpn_if\" | client=~`172\\.17\\.0\\..+` | unwrap ts | __error__=\"\" [$__range])) / 1e6",
+              "expr": "max by (client) (max_over_time({app=\"goflow2\"} |= `\"src_addr\":\"$edge_addr` | json ts=\"time_received_ns\", client=\"src_addr\" | unwrap ts | __error__=\"\" [$__range])) / 1e6",
               "queryType": "instant",
               "refId": "C"
             }
@@ -494,7 +481,7 @@ data:
               ],
               "targets": [
                 {
-                  "expr": "topk(15, sum by (dst_addr) (sum_over_time({app=\"goflow2\"} |~ `\"in_if\":($wan_if|$vpn_tunnels)[,}]` !~ `\"out_if\":0[,}]` | json in_bytes, dst_addr | unwrap in_bytes | __error__=\"\" [$__range])))",
+                  "expr": "topk(15, sum by (dst_addr) (sum_over_time({app=\"goflow2\"} !~ `\"src_addr\":\"$local_addr` |~ `\"dst_addr\":\"$local_addr` !~ `\"out_if\":0[,}]` | json in_bytes, dst_addr | unwrap in_bytes | __error__=\"\" [$__range])))",
                   "queryType": "instant",
                   "refId": "A"
                 }
@@ -528,7 +515,7 @@ data:
               ],
               "targets": [
                 {
-                  "expr": "topk(15, sum by (src_addr) (sum_over_time({app=\"goflow2\"} |~ `\"out_if\":$wan_if[,}]` !~ `\"in_if\":0[,}]` | json in_bytes, src_addr | unwrap in_bytes | __error__=\"\" [$__range])))",
+                  "expr": "topk(15, sum by (src_addr) (sum_over_time({app=\"goflow2\"} |~ `\"src_addr\":\"$local_addr` !~ `\"dst_addr\":\"$local_addr` !~ `\"in_if\":0[,}]` | json in_bytes, src_addr | unwrap in_bytes | __error__=\"\" [$__range])))",
                   "queryType": "instant",
                   "refId": "A"
                 }
@@ -542,39 +529,18 @@ data:
       "templating": {
         "list": [
           {
-            "name": "wan_if",
+            "name": "local_addr",
             "type": "constant",
             "hide": 2,
-            "query": "2",
-            "description": "OPNsense WAN ifindex (vtnet1)"
+            "query": "(10|172[.](1[6-9]|2[0-9]|3[01])|192[.]168)[.]",
+            "description": "Private IPv4 prefixes, regex"
           },
           {
-            "name": "vpn_if",
+            "name": "edge_addr",
             "type": "constant",
             "hide": 2,
-            "query": "23",
-            "description": "OPNsense VPN bridge ifindex (vlan014, VLAN 140)"
-          },
-          {
-            "name": "vpn_tunnels",
-            "type": "constant",
-            "hide": 2,
-            "query": "18|20|21",
-            "description": "OPNsense Proton WireGuard ifindexes (18 wg4 Chicago, 20 wg2 Qbittorrent, 21 wg3 Soulseek), regex alternation"
-          },
-          {
-            "name": "edge_if",
-            "type": "constant",
-            "hide": 2,
-            "query": "4",
-            "description": "OPNsense ifindex for traffic addressed to the edge itself (DNS, DHCP failover)"
-          },
-          {
-            "name": "edge_vpn_if",
-            "type": "constant",
-            "hide": 2,
-            "query": "19",
-            "description": "OPNsense Edge ifindex (wg0)"
+            "query": "172.17.0.",
+            "description": "Edge (wg0) client prefix, VPN_CIDR"
           }
         ]
       },
