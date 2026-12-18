@@ -21,7 +21,7 @@ spec:
             # renovate: datasource=docker depName=ghcr.io/cinnyapp/cinny
             image:
               repository: ghcr.io/cinnyapp/cinny
-              tag: v4.12.8@sha256:e78446681ad5eb68c10dd7c38e2811ff86514c378d0568dcf9bb1a7aabf0cfde
+              tag: v5.0.3@sha256:f9f45253b6b1d2a8fcd3c03d851fbc0f257d3220d7f790c46af4998b502ba350
             # skips the entrypoint's root-only config rewriting
             command: ["nginx", "-g", "daemon off;"]
             env:
