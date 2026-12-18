@@ -3,6 +3,38 @@ groups:
   - name: netflow
     interval: 1m
     rules:
-      - record: netflow:bytes:rate1m
+      - record: net:netflow_bytes:rate1m
         expr: |
-          sum by (sampler_address, in_if, out_if, etype, ingress) (rate({app="goflow2"} | json sampler_address, in_bytes, in_if, out_if, etype, src_addr | label_format ingress=`{{ if eq .src_addr "${LB_TRAEFIK_EXTERNAL}" }}external{{ end }}` | unwrap in_bytes | __error__="" [1m]))
+          sum by (src_net, dst_net, tunnel, ingress) (rate({app="goflow2"}
+            | json src_addr, dst_addr, in_if, out_if, in_bytes
+            | in_if!="0" and out_if!~"0|4"
+            | label_format ingress=`{{ if eq .src_addr "${LB_TRAEFIK_EXTERNAL}" }}external{{ end }}`
+            | line_format `{{ define "net" }}
+                {{- if hasPrefix "172.17.0." . }}Edge
+                {{- else if hasPrefix "172.17.100." . }}FAMILY_VPN
+                {{- else if or (hasPrefix "172.16.0." .) (hasPrefix "172.16.1." .) (hasPrefix "172.16.2." .) (hasPrefix "172.16.3." .) }}LAN
+                {{- else if or (hasPrefix "172.16.4." .) (hasPrefix "172.16.5." .) }}CLUSTER
+                {{- else if hasPrefix "172.16.15." . }}CLUSTER_STORAGE
+                {{- else if hasPrefix "172.16.20." . }}STORAGE
+                {{- else if hasPrefix "172.16.80." . }}LAB
+                {{- else if hasPrefix "172.16.95." . }}OPS
+                {{- else if hasPrefix "172.16.99." . }}MGMT
+                {{- else if hasPrefix "172.16.100." . }}HOME
+                {{- else if hasPrefix "172.16.110." . }}MX
+                {{- else if hasPrefix "172.16.120." . }}GUEST
+                {{- else if hasPrefix "172.16.140." . }}VPN_BRIDGE
+                {{- else if hasPrefix "172.16.200." . }}IOT
+                {{- else if hasPrefix "192.168.101." . }}WORK
+                {{- else if hasPrefix "10.255.253." . }}LAYER3
+                {{- else if hasPrefix "10.255.254." . }}PFSYNC
+                {{- else }}WAN{{ end }}
+              {{- end }}
+              {{- define "tunnel" }}
+                {{- if eq . "172.16.140.10" }}Soulseek
+                {{- else if eq . "172.16.140.20" }}Qbittorrent
+                {{- else if eq . "172.16.140.30" }}Chicago{{ end }}
+              {{- end }}
+              {{- template "net" .src_addr }} {{ template "net" .dst_addr }} {{ template "tunnel" .src_addr }}{{ template "tunnel" .dst_addr }}`
+            | regexp `^(?P<src_net>\S+) (?P<dst_net>\S+) (?P<tunnel>\S*)$`
+            | keep src_net, dst_net, tunnel, ingress, in_bytes
+            | unwrap in_bytes | __error__="" [1m]))
