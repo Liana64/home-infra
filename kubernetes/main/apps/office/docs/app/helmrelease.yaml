@@ -21,7 +21,7 @@ spec:
             # renovate: datasource=docker depName=lasuite/impress-backend
             image: &backendImage
               repository: lasuite/impress-backend
-              tag: v6.1.1@sha256:68d5b45dba3080647da9617d4b3ab4176a6976c115ff29105dac6ac4ca0fea77
+              tag: v6.2.0@sha256:77b4e4f7d3403c24c738eb8e8eb52a1168584d7ef2b3cb7ab0e4bcedc350c8de
             command: ["python", "manage.py", "migrate", "--no-input"]
             env: &backendEnv
               TZ: "${TIMEZONE}"
