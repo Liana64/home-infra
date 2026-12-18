@@ -28,6 +28,7 @@ spec:
             env:
               APP_URL: "https://id.${ORG_DOMAIN}"
               DB_PROVIDER: postgres
+              CACHE_PATH: /var/cache
               ENCRYPTION_KEY_FILE: /encryption/ENCRYPTION_KEY
               KEYS_PATH: /data/keys
               UPLOAD_PATH: /data/uploads
