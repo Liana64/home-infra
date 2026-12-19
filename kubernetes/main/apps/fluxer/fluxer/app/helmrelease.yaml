@@ -162,6 +162,11 @@ spec:
               kind: StatefulSet
               name: meilisearch
             patch: |
+              - op: remove
+                path: /spec/template/spec/runtimeClassName
+              - op: add
+                path: /spec/template/spec/hostUsers
+                value: false
               - op: add
                 path: /spec/template/spec/volumes
                 value:
