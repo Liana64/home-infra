@@ -18,7 +18,7 @@ spec:
           app:
             image:
               repository: ghcr.io/liana64/http-https-echo
-              tag: 43@sha256:b013fd15caa2330f7703aea68bd9244fe1131bf8595b1287be4bd9bdedb80a89
+              tag: 44@sha256:2c534921eb301ab56c66d200232a7f0598b02959e7a5ef63575ec0a02919ef74
             env:
               HTTP_PORT: &port 8080
               LOG_WITHOUT_NEWLINE: true
