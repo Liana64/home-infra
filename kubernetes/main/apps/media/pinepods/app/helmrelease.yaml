@@ -26,7 +26,7 @@ spec:
             # renovate: datasource=docker depName=madeofpendletonwool/pinepods
             image:
               repository: madeofpendletonwool/pinepods
-              tag: 0.9.2@sha256:7c6347d310bdc863188ca87d217c64f6c4fc521cbb4a247200155370cd8145f7
+              tag: 0.9.3@sha256:5e7dcea4e61505bd9dce3ebe25d0d8e4ef7c45a7db20d1ea966d0ee0d454fc45
             env:
               TZ: "${TIMEZONE}"
               HOSTNAME: "https://podcasts.${ORG_DOMAIN}"
