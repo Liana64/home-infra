@@ -146,8 +146,8 @@ spec:
               kind: Deployment|StatefulSet
             patch: |
               - op: add
-                path: /spec/template/spec/hostUsers
-                value: false
+                path: /spec/template/spec/runtimeClassName
+                value: gvisor
               - op: add
                 path: /spec/template/spec/containers/0/securityContext/readOnlyRootFilesystem
                 value: true
