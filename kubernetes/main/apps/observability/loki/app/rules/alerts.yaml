@@ -88,7 +88,7 @@ groups:
           sum by (user, src, namespace, name) (count_over_time({job="audit"}
             | json user="user.username", src="sourceIPs[0]", namespace="objectRef.namespace", name="objectRef.name", subresource="objectRef.subresource", uri="requestURI"
             | subresource=~"exec|attach|portforward"
-            | user!="admin" or (src!=ip("${OPS_CIDR}") and src!=ip("${MGMT_CIDR}"))
+            | user!="admin" or (src!=ip("${OPS_CIDR}") and src!=ip("${MGMT_CIDR}") and src!=ip("${VPN_HOST}"))
             | label_format actor=`{{ .user }} {{ .uri }}`
             | actor!~`system:serviceaccount:database:cnpg-cloudnative-pg /api/v1/namespaces/database/pods/[a-z0-9-]+/exec\?command=%2Fcontroller%2Fmanager&command=backup&.*`
           [5m])) > 0
@@ -131,7 +131,7 @@ groups:
             | json user="user.username", src="sourceIPs[0]", resource="objectRef.resource", subresource="objectRef.subresource", namespace="objectRef.namespace", name="objectRef.name", verb="verb", code="responseStatus.code"
             | resource=~"pods|deployments|daemonsets|statefulsets|jobs|cronjobs|mutatingwebhookconfigurations|validatingwebhookconfigurations" and subresource="" and verb=~"create|update|patch" and code=~"2.."
             | user!~"system:(apiserver|kube-controller-manager|kube-scheduler|node:.+|serviceaccount:(flux-system|kube-system|system|system-controllers|volsync-system|openebs|cert-manager|external-secrets|observability|database):.+)"
-            | user!="admin" or (src!=ip("${OPS_CIDR}") and src!=ip("${MGMT_CIDR}"))
+            | user!="admin" or (src!=ip("${OPS_CIDR}") and src!=ip("${MGMT_CIDR}") and src!=ip("${VPN_HOST}"))
           [5m])) > 0
         labels:
           severity: warning
@@ -143,7 +143,7 @@ groups:
             | json user="user.username", src="sourceIPs[0]", resource="objectRef.resource", subresource="objectRef.subresource", namespace="objectRef.namespace", name="objectRef.name", verb="verb", code="responseStatus.code"
             | resource="secrets" and subresource="" and verb=~"get|list" and code=~"2.."
             | user!~"system:(apiserver|kube-controller-manager|kube-scheduler|node:.+|serviceaccount:(flux-system|kube-system|system|system-controllers|volsync-system|openebs|cert-manager|external-secrets|observability|database):.+|serviceaccount:networking:traefik.*)"
-            | user!="admin" or (src!=ip("${OPS_CIDR}") and src!=ip("${MGMT_CIDR}"))
+            | user!="admin" or (src!=ip("${OPS_CIDR}") and src!=ip("${MGMT_CIDR}") and src!=ip("${VPN_HOST}"))
             | user!="talos:admin" or src!=ip("${NODE_CIDR}")
           [5m])) > 0
         labels:
