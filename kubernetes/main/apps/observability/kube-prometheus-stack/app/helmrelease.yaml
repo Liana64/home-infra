@@ -35,6 +35,10 @@ spec:
   values:
     defaultRules:
       disabled:
+        InfoInhibitor: true
+        KubeDeploymentReplicasMismatch: true
+        KubeJobFailed: true
+        KubeStatefulSetReplicasMismatch: true
         TargetDown: true
     kubelet:
       enabled: true
@@ -116,6 +120,7 @@ spec:
         route:
           receiver: ntfy
           group_by: [alertname, namespace]
+          repeat_interval: 12h
           routes:
             - receiver: "null"
               group_wait: 0s
@@ -127,20 +132,16 @@ spec:
               group_by: [alertname, namespace, machine]
               matchers:
                 - alertname =~ Flux.*|AtticSystemPushed
+            - receiver: "null"
+              matchers:
+                - severity = info
             - receiver: ntfy-critical
               matchers:
                 - severity = critical
         inhibit_rules:
           - source_matchers: [severity = critical]
-            target_matchers: [severity =~ warning|info]
+            target_matchers: [severity = warning]
             equal: [namespace, alertname]
-          - source_matchers: [severity = warning]
-            target_matchers: [severity = info]
-            equal: [namespace, alertname]
-          - source_matchers: [alertname = InfoInhibitor]
-            target_matchers: [severity = info]
-            equal: [namespace]
-          - target_matchers: [alertname = InfoInhibitor]
           - source_matchers: [alertname = KubeNodeUnreachable]
             target_matchers:
               - alertname =~ KubeDaemonSet(RolloutStuck|MisScheduled)|Kube(let|Scheduler|ControllerManager)InstanceUnreachable|KubePodNotReady|TargetDown
