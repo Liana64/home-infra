@@ -38,6 +38,8 @@ tasks:
           --namespace {{.ns}} \
           --path "{{.ROOT_DIR}}/$(yq 'select(.metadata.name == "{{.app}}") | .spec.path' {{.ks}})" \
       | \
+      yq 'select(tostring | test("\*\*SOPS\*\*|KipTT1BTKio=") | not)' \
+      | \
       kubectl apply --server-side --field-manager=kustomize-controller -f -
     requires:
       vars: ["path"]
