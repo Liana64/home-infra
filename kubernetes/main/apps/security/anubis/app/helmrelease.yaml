@@ -20,7 +20,7 @@ spec:
           app:
             image: &image
               repository: ghcr.io/liana64/anubis
-              tag: 1.29.0@sha256:1a04f761461087ff5dcda0e426769ac34492ab63488f3687ca4fcade3927fb10
+              tag: 1.29.1@sha256:5f97764743681fd048bf98f42825a435d244db2fdd108b92c6e0ac57a016992d
             env:
               BIND: ":8080"
               METRICS_BIND: ":9090"
