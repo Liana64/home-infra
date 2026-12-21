@@ -37,7 +37,7 @@ spec:
             image:
               # renovate: datasource=docker depName=ghcr.io/renovatebot/renovate
               repository: ghcr.io/renovatebot/renovate
-              tag: 45.12.1@sha256:2b85a6298319d2e1261293e00cec9009cbf47915f69828219e7c87c1b861f8ce
+              tag: 45.45.3@sha256:87939d14a09bd12fb0ce508e7ec9dfe8b69c4be417cf356ae94440b22edbf720
             env:
               LOG_LEVEL: info
               RENOVATE_PLATFORM: forgejo
