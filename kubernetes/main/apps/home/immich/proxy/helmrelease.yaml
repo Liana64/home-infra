@@ -21,7 +21,7 @@ spec:
             # renovate: datasource=docker depName=ghcr.io/liana64/immich-public-proxy
             image:
               repository: ghcr.io/liana64/immich-public-proxy
-              tag: 4.2.0@sha256:8c97c5584ddd120ec88c0179ac796cd47c0d7b621be35ca4f87eec55b8c0cdb1
+              tag: 4.3.1@sha256:5098b4b8652618f44dbb3b3e670be9e9d31f0e75b4b3edce651f0397704b23bf
             env:
               TZ: "${TIMEZONE}"
               IMMICH_URL: http://immich.home.svc.cluster.local:2283
