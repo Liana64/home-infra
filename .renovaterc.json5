@@ -73,6 +73,15 @@
       ignoreTests: true,
     },
     {
+      matchPackageNames: ["fluxerapp/fluxer"],
+      versioning: "regex:^fluxer-users@(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$",
+    },
+    {
+      matchPackageNames: ["fluxerapp/fluxer", "ghcr.io/fluxerapp/**"],
+      groupName: "fluxer",
+      minimumReleaseAge: "3 days",
+    },
+    {
       matchPackageNames: [
         "ghcr.io/liana64/mautrix-**",
         "ghcr.io/liana64/sec-tools",
@@ -121,6 +130,17 @@
       datasourceTemplate: "{{{datasource}}}",
       depNameTemplate: "{{{depName}}}",
       versioningTemplate: "{{#if versioning}}{{{versioning}}}{{else}}docker{{/if}}",
+    },
+    {
+      customType: "regex",
+      description: "Fluxer images pinned as tag@digest in the chart's image.tags map",
+      managerFilePatterns: ["/apps/fluxer/fluxer/app/helmrelease\\.yaml$/"],
+      matchStrings: [
+        "\\n\\s+(?<depName>fluxer-[\\w-]+): (?<currentValue>\\d+\\.\\d+\\.\\d+)@(?<currentDigest>sha256:[a-f0-9]+)",
+      ],
+      depNameTemplate: "ghcr.io/fluxerapp/{{{depName}}}",
+      datasourceTemplate: "docker",
+      versioningTemplate: "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$",
     },
     {
       customType: "regex",
