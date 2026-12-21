@@ -256,7 +256,7 @@ spec:
               max by (namespace, job_name, cronjob) (
                 kube_job_created
                   * on (namespace, job_name) group_left (cronjob)
-                    label_replace(kube_job_owner{owner_kind="CronJob"}, "cronjob", "$1", "owner_name", "(.+)")
+                    label_replace(max by (namespace, job_name, owner_name) (kube_job_owner{owner_kind="CronJob"}), "cronjob", "$1", "owner_name", "(.+)")
               )
               < on (namespace, cronjob) group_left
                 max by (namespace, cronjob) (kube_cronjob_status_last_successful_time)

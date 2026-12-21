@@ -20,7 +20,7 @@ spec:
               repository: ghcr.io/home-operations/kopia
               tag: 0.23.1@sha256:6025a14d5a673bc38de3efdf48711ee93f0130787798b677c85ca95d4eaa0f7a
             env:
-              KOPIA_WEB_PORT: &port 80
+              KOPIA_WEB_PORT: 80
               KOPIA_CONFIG_PATH: /config/repository.config
               KOPIA_LOG_DIR: /config/logs
               KOPIA_CACHE_DIRECTORY: /config/cache
@@ -47,22 +47,9 @@ spec:
                     --override-hostname=volsync.volsync-system.svc.cluster.local
                 fi
                 exec kopia server start \
-                  --address=0.0.0.0:80 \
+                  --address=127.0.0.1:80 \
                   --without-password \
                   --insecure
-            probes:
-              liveness: &probes
-                enabled: true
-                custom: true
-                spec:
-                  httpGet:
-                    path: /
-                    port: *port
-                  initialDelaySeconds: 10
-                  periodSeconds: 10
-                  timeoutSeconds: 1
-                  failureThreshold: 3
-              readiness: *probes
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -80,11 +67,6 @@ spec:
         runAsGroup: 1000
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
-    service:
-      app:
-        ports:
-          http:
-            port: *port
     persistence:
       config:
         type: emptyDir
