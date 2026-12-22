@@ -20,6 +20,21 @@ tasks:
       - echo
       - git for-each-ref --sort=subject --format='%(refname:lstrip=3)%09%(committerdate:relative)%09%(subject)' refs/remotes/origin/renovate | column -t -s $'\t'
 
+  pick:
+    desc: Select Renovate branches to merge, previewing each diff
+    interactive: true
+    silent: true
+    cmds:
+      - git fetch -pq origin
+      - |
+        sel=$(git for-each-ref --sort=subject \
+            --format='%(refname:lstrip=3)%09%(committerdate:relative)%09%(subject)' \
+            refs/remotes/origin/renovate \
+          | fzf --multi --delimiter='\t' --with-nth=3,2 \
+              --preview='git diff --color main...origin/{1}' \
+          | cut -f1)
+        [ -z "$sel" ] || task renovate:merge BRANCHES="$sel"
+
   merge:
     desc: Cherry-pick Renovate branches onto main as signed commits
     summary: "task renovate:merge BRANCHES='renovate/foo renovate/bar'"
@@ -36,6 +51,9 @@ tasks:
       - git merge --ff-only origin/main
       - for: { var: BRANCHES }
         cmd: |
-          echo "Touch key to sign {{.ITEM}}"
-          git cherry-pick -S --empty=drop main..origin/{{.ITEM}}
+          set -e
+          b={{q .ITEM}}
+          git rev-parse -q --verify "refs/remotes/origin/$b" >/dev/null
+          echo "Touch key to sign $b"
+          git cherry-pick -S --empty=drop "main..origin/$b"
       - git verify-commit HEAD
