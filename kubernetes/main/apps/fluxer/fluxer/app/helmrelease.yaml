@@ -75,8 +75,8 @@ spec:
           use_external_ip: true
       # renovate: datasource=docker depName=docker.io/livekit/livekit-server
       image:
-        tag: v1.12.0
-        digest: sha256:b1281e66e35e8f9749ffbcf0fe6ab4d40d1438aa00f36c2ea7e6975e5e261e2e
+        tag: v1.14.1
+        digest: sha256:d5156d09b1053fd51a11d4cb568031185813044ea6a93a19363705fa270b1b3c
     api: &tmp
       extraVolumes: &tmpVolumes
         - name: tmp
