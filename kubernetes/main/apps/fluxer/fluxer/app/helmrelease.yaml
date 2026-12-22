@@ -122,8 +122,8 @@ spec:
     nats:
       # renovate: datasource=docker depName=docker.io/library/nats
       image:
-        tag: 2.14.9-alpine
-        digest: sha256:c9706755679d8bcf05b4ce275fdd2ac8890058b1535881208a65b3cd613f00bd
+        tag: 2.15.4-alpine
+        digest: sha256:fa092d225d8f01cf6a2e8dd0cb51f2dc9457a4cabc47996c18eb1c0bd79aa523
       persistence:
         storageClassName: cluster-nvme
     meilisearch:
