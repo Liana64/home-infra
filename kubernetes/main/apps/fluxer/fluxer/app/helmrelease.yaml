@@ -44,8 +44,8 @@ spec:
         fluxer-users: 2026.1108.40811@sha256:4990bd5549a24039c7e4fbb51e6b11150b494862f2d0563b41bf300a5f3376f5
     initImage:
       # renovate: datasource=docker depName=docker.io/library/busybox
-      tag: 1.37.0
-      digest: sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+      tag: 1.38.0
+      digest: sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
     secrets:
       existingSecret: fluxer-secret
       generate: false
