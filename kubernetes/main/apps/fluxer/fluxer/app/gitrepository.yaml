@@ -9,6 +9,6 @@ spec:
   timeout: 5m
   url: https://github.com/fluxerapp/fluxer
   ref:
-    tag: fluxer-users@2026.1108.192345
+    tag: fluxer-users@2026.1208.100444
   sparseCheckout:
     - deploy/helm/fluxer
