@@ -129,8 +129,8 @@ spec:
     meilisearch:
       # renovate: datasource=docker depName=docker.io/getmeili/meilisearch
       image:
-        tag: v1.53.3
-        digest: sha256:cf9bb47e8ecf080f0b3ca33f58a2f9d1e382d5479d360541df05e1c49841e4a9
+        tag: v1.60.2
+        digest: sha256:b157ba34b1b66bd0a9bfe88a67b50bcd75048a33eea23d5b3a421b42de9fcc64
       persistence:
         storageClassName: cluster-nvme
     edge:
