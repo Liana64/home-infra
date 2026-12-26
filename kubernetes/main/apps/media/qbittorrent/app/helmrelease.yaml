@@ -89,7 +89,7 @@ spec:
             # renovate: datasource=docker depName=ghcr.io/liana64/qbittorrent
             image:
               repository: ghcr.io/liana64/qbittorrent
-              tag: 5.3.1@sha256:88567b5551d2d765b01c3ff8852888d6ce1fa1ad513e0cdb5678661fe00362c0
+              tag: 5.3.2@sha256:a485b6c720a1bd8fa3aaa52e7a2c4ec12d922bb286bdf64f34885fbae79f99b6
             env:
               TZ: "${TIMEZONE}"
               UMASK: "002"
