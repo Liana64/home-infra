@@ -38,7 +38,7 @@ spec:
     - name: vector
       ensure: present
       # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/pgvector extractVersion=^(?<version>\d+\.\d+\.\d+)-18-trixie$
-      version: "0.8.7"
+      version: "1.0.0"
     - name: cube
       ensure: present
     - name: earthdistance
