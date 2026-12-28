@@ -13,6 +13,7 @@ spec:
   values:
     controllers:
       kagelin:
+        replicas: 1
         strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
@@ -26,7 +27,7 @@ spec:
             # renovate: datasource=docker depName=ghcr.io/liana64/kagelin
             image:
               repository: ghcr.io/liana64/kagelin
-              tag: stable
+              tag: stable@sha256:9db790f0d40414e172752cd32c76ba35d8a88e0cea25e276b963f39813c40206
             env:
               KAGELIN_TRUST_PROXY: "true"
               KAGELIN_CALDAV_ALLOW_PRIVATE_IPS: "true"
