@@ -34,3 +34,4 @@ identity
 .claude
 .direnv
 .pre-commit-config.yaml
+docs
