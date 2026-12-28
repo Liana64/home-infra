@@ -30,7 +30,7 @@ tasks:
         sel=$(git for-each-ref --sort=subject \
             --format='%(refname:lstrip=3)%09%(committerdate:relative)%09%(subject)' \
             refs/remotes/origin/renovate \
-          | fzf --multi --delimiter='\t' --with-nth=3,2 \
+          | fzf --multi --delimiter='\t' --with-nth='{3}  ({2})' \
               --preview='git diff --color main...origin/{1}' \
           | cut -f1)
         [ -z "$sel" ] || task renovate:merge BRANCHES="$sel"
