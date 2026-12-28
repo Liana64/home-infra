@@ -56,7 +56,7 @@ spec:
               CATBOX_HOST: "${CATBOX_HOST}"
               CATBOX_PORT: "${CATBOX_AI_PORT}"
               CATBOX_MAC: "${CATBOX_MAC}"
-              MODELS: "gemma-4-26b-a4b"
+              MODELS: "gemma-4-26b-a4b,qwen4-35b-a3b"
               WAKE_TIMEOUT: "35s"
             envFrom:
               - secretRef:
