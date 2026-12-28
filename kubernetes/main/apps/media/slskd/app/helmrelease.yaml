@@ -52,6 +52,14 @@ spec:
                 memory: 32Mi
             securityContext: *securityContext
             probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["grep", "-q", "listen_port", "/config/slskd.yml"]
+                  periodSeconds: 2
+                  failureThreshold: 60
               readiness:
                 enabled: true
                 custom: true
