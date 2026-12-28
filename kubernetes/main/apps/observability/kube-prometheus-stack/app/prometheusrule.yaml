@@ -137,6 +137,13 @@ spec:
           for: 1h
           labels:
             severity: critical
+        - alert: ResticSnapshotsDropped
+          annotations:
+            summary: Restic snapshots of m1 tank fell to {{ $value }}, over 20% below the 7d peak — recover hidden files before the B2 lifecycle rule deletes them
+          expr: restic_snapshot_count < 0.8 * max_over_time(restic_snapshot_count[7d])
+          for: 15m
+          labels:
+            severity: critical
 #     - name: attic
 #       rules:
 #         - alert: AtticdDown
