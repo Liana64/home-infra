@@ -23,6 +23,15 @@ spec:
       retries: 3
   values:
     tetragon:
+      # NOTE: symlinks hide nested PIDs (Talos workloadIsolation) from the startup scan; drop once a release ships the BPF proc scan
+      commandOverride:
+        - sh
+        - -ec
+        - |
+          mkdir /procView
+          ln -s /procRoot/[!0-9]* /procRoot/1 /procView/
+          exec tetragon --procfs=/procView "$@"
+        - tetragon
       clusterName: milberry
       prometheus:
         serviceMonitor:

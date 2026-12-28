@@ -14,7 +14,7 @@ spec:
         - matchNamespaces:
             - namespace: Mnt
               operator: In
-              values: ["host_ns"]
+              values: ["host_ns", "4026531832"]
           matchArgs:
             - index: 0
               operator: Postfix
