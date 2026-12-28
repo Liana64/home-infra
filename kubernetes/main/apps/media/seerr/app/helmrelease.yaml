@@ -39,13 +39,22 @@ spec:
                 custom: true
                 spec:
                   httpGet:
-                    path: /status
+                    path: /api/v1/settings/public
                     port: *port
                   initialDelaySeconds: 0
                   periodSeconds: 10
-                  timeoutSeconds: 1
+                  timeoutSeconds: 5
                   failureThreshold: 3
               readiness: *probes
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/settings/public
+                    port: *port
+                  periodSeconds: 5
+                  failureThreshold: 60
             resources:
               requests:
                 cpu: 10m
