@@ -6,13 +6,13 @@ metadata:
   name: &app radicale-dev
   namespace: flux-system
 spec:
-  targetNamespace: home
+  targetNamespace: test
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
   dependsOn:
     - name: traefik
-  path: ./kubernetes/main/apps/home/radicale-dev/app
+  path: ./kubernetes/main/apps/test/radicale-dev/app
   prune: true
   sourceRef:
     kind: GitRepository

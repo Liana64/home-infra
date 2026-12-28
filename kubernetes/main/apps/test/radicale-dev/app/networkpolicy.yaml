@@ -4,7 +4,7 @@ apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
   name: radicale-dev
-  namespace: home
+  namespace: test
 spec:
   endpointSelector:
     matchLabels:
